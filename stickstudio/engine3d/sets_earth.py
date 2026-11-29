@@ -712,7 +712,7 @@ def build_coast(sc):
 # ================================================================== POLE
 def build_pole(sc):
     snow, nt, b = _nodes("snow")
-    b.inputs["Base Color"].default_value = (0.72, 0.78, 0.86, 1)
+    b.inputs["Base Color"].default_value = (0.6, 0.67, 0.78, 1)
     b.inputs["Roughness"].default_value = 0.55
     b.inputs["Subsurface Weight"].default_value = 0.15
     b.inputs["Subsurface Radius"].default_value = (0.4, 0.6, 1.0)
@@ -808,8 +808,8 @@ def _coast():
 
 
 def _polar():
-    sky(sun_elev=11, sun_az=150, strength=0.5, air=0.7, dust=0.4, sun_lamp=4.0, warm=(1.0, 0.9, 0.8),
-        ozone=2.0)
+    sky(sun_elev=9, sun_az=150, strength=0.28, air=0.8, dust=0.3, sun_lamp=3.2, warm=(1.0, 0.82, 0.62),
+        ozone=3.0)
     return 0.22, (0.82, 0.88, 1.0)
 
 

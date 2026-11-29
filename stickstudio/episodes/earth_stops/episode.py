@@ -180,6 +180,29 @@ def streaks(c, t, amount, seed=0, col=(1, 1, 1)):
         c.stroke()
 
 
+def flying_junk(c, t, amount):
+    """Signs, papers, leaves and roof panels tumbling through the wind (keeps the street alive)."""
+    if amount <= 0 or t < 0:
+        return
+    cols = [(0.9, 0.9, 0.85), (0.85, 0.2, 0.15), (0.2, 0.45, 0.15), (0.95, 0.75, 0.1), (0.5, 0.52, 0.55)]
+    for i in range(22):
+        sp = 900 + (i % 5) * 260
+        ph = (t * sp / 1500 + i * 0.29) % 1.0
+        x = -200 + ph * 1500
+        y = 300 + (i * 157) % 1300 + math.sin(t * 4 + i) * 60 - ph * 160
+        sz = 14 + (i % 4) * 16
+        c.save()
+        c.translate(x, y)
+        c.rotate(t * (5 + i % 4) + i)
+        c.rectangle(-sz, -sz * 0.55, sz * 2, sz * 1.1)
+        c.set_source_rgba(*cols[i % 5], 0.95 * amount)
+        c.fill_preserve()
+        c.set_source_rgba(0.05, 0.05, 0.05, 0.8 * amount)
+        c.set_line_width(3)
+        c.stroke()
+        c.restore()
+
+
 def dust(c, t, amount, seed=0):
     """Blowing dust specks."""
     if amount <= 0:
@@ -540,6 +563,7 @@ def drawD(f):
             st.person(ch, n, spin=-0.3 - q * 2.2, shadow_a=0.35 * (1 - q), face=1, expr="worried", **FLAIL)
     st.draw()
     w = f.r(tw, tw + 0.3)
+    flying_junk(c, t - tw, w)
     dust(c, t, w)
     streaks(c, t, w * 1.2, seed=3, col=(0.95, 0.85, 0.7))
 
@@ -575,8 +599,8 @@ def shakeD(f):
 
 # ================================================================= SHOT E: the coast (lines 10-11)
 def wave_x(T, t):
-    p = clamp(t / max(1e-6, T.dur - 0.4))
-    return -260 + 330 * p ** 1.7
+    p = clamp(t / max(1e-6, T.dur - 0.3))
+    return -140 + 200 * p ** 1.4
 
 
 def camE(T):
@@ -621,19 +645,19 @@ def shakeE(f):
 YOU_POLE = (0.95, -0.25, 0.0)
 
 
-def orbit(a, r=5.2, z=1.45):
+def orbit(a, r=3.8, z=1.45):
     return (math.cos(a) * r, math.sin(a) * r, z)
 
 
 def camF(T):
     tp, tpl, tg = T.word(0, "Pole"), T.word(1, "place"), T.word(2, "grab")
     tgt = (0.55, -0.1, 1.05)
-    k = [K(0, orbit(-2.1, 7.5, 2.4), tgt, 24)]
-    go(k, tp - 0.2, orbit(-1.75, 5.4, 1.5), tgt, 26)
+    k = [K(0, orbit(-2.1, 4.6, 2.3), tgt, 24)]
+    go(k, tp - 0.2, orbit(-1.75, 4.0, 1.5), tgt, 26)
     hold(k, T.line(0)[1] + 0.05)
-    go(k, tpl - 0.2, orbit(-1.25, 5.0, 1.45), tgt, 26)
+    go(k, tpl - 0.2, orbit(-1.25, 3.8, 1.45), tgt, 26)
     hold(k, T.line(1)[1] + 0.05)
-    go(k, tg - 0.2, orbit(-1.0, 3.6, 1.4), (0.75, -0.2, 1.1), 30)
+    go(k, tg - 0.2, orbit(-1.0, 3.0, 1.4), (0.75, -0.2, 1.1), 30)
     hold(k, T.dur + 1)
     return k
 
