@@ -573,7 +573,7 @@ def palm(loc, h=7, seed=0):
     return join(parts, f"palm{seed}")
 
 
-def wave_mesh(length=420.0, height=34.0, seg=64):
+def wave_mesh(length=420.0, height=60.0, seg=64):
     """Breaking wave crest: a profile in x-z (water climbing from behind, a curling lip hanging toward +x),
     extruded along y. Built at the origin; front face at x ~ 0."""
     prof = []
@@ -785,7 +785,7 @@ def build_pole(sc):
 def _space():
     bpy.ops.object.light_add(type="SUN", location=(0, 0, 50))
     L = bpy.context.object
-    L.rotation_euler = (Vector((-1.0, -0.12, -0.12))).to_track_quat("-Z", "Y").to_euler()
+    L.rotation_euler = (Vector((-0.85, 0.45, -0.1))).to_track_quat("-Z", "Y").to_euler()
     L.data.energy = 5.5
     L.data.color = (1.0, 0.96, 0.9)
     L.data.angle = R(0.6)

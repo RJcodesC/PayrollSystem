@@ -212,7 +212,7 @@ def camA(T):
     for i in range(n + 1):
         tt = min(te, i * 0.5)
         x = fly_x(tt, te)
-        k.append(K(tt, (x - 1.4, -31.0, 25.0), (x + 0.6, -20.0, 24.6), 24, linear=True))
+        k.append(K(tt, (x - 1.0, -27.2, 24.7), (x + 0.4, -20.0, 24.2), 26, linear=True))
     hold(k, T.dur + 1)
     return k
 
@@ -293,11 +293,11 @@ def shakeA(f):
 
 # ================================================================= SHOT B: Earth from space (lines 2-3)
 LAT = math.radians(12)
-LON0 = math.radians(-88)
+LON0 = math.radians(-92)
 
 
 def earth_rot(T, t):
-    return -30 + 90 * clamp(t / max(1e-6, T.dur))  # degrees, steady spin
+    return -10 + 50 * clamp(t / max(1e-6, T.dur))  # degrees, steady spin
 
 
 def camB(T):
@@ -387,10 +387,10 @@ YOU_ROOF = (2.0, 0.3, 30.03)
 
 def camC(T):
     ta, tsec, tdont = T.word(0, "air"), T.word(1, "second"), T.word(2, "don't")
-    k = [K(0, (-1.2, -9.5, 32.3), (2.2, 2.6, 31.0), 24)]
-    go(k, ta - 0.2, (0.0, -7.0, 31.8), (2.1, 2.2, 31.0), 24)
+    k = [K(0, (0.4, -5.6, 32.0), (2.1, 1.6, 31.0), 24)]
+    go(k, ta - 0.2, (0.9, -4.3, 31.75), (2.05, 1.2, 31.0), 24)
     hold(k, T.line(0)[1] + 0.05)
-    go(k, tsec - 0.2, (1.2, -3.8, 31.55), (2.05, 0.9, 31.05), 28)  # slow ominous push
+    go(k, tsec - 0.2, (1.45, -2.5, 31.5), (2.0, 0.7, 31.05), 28)  # slow ominous push
     hold(k, T.dur + 1)
     return k
 
@@ -477,12 +477,12 @@ def wind_t(T):
 
 def camD(T):
     tb, ts, tf = T.word(0, "bullet"), T.word(1, "sound"), T.word(2, "flattened")
-    k = [K(0, (-17, 107, 2.0), (10, 124, 3.0), 22)]
-    go(k, tb - 0.2, (-14, 108, 1.7), (10, 124, 2.6), 22)
+    k = [K(0, (-17, 110.0, 2.0), (10, 124, 3.0), 22)]
+    go(k, tb - 0.2, (-14, 110.3, 1.7), (10, 124, 2.6), 22)
     hold(k, T.line(0)[1] + 0.05)
-    go(k, ts - 0.2, (-13, 108.6, 1.6), (12, 123, 3.2), 21)
+    go(k, ts - 0.2, (-13, 110.5, 1.6), (12, 123, 3.2), 21)
     hold(k, T.line(1)[1] + 0.05)
-    go(k, tf - 0.2, (-11.5, 109, 1.5), (14, 123, 3.6), 20)
+    go(k, tf - 0.2, (-11.5, 110.8, 1.5), (14, 123, 3.6), 20)
     hold(k, T.dur + 1)
     return k
 
@@ -576,7 +576,7 @@ def shakeD(f):
 # ================================================================= SHOT E: the coast (lines 10-11)
 def wave_x(T, t):
     p = clamp(t / max(1e-6, T.dur - 0.4))
-    return -260 + 300 * p ** 1.7
+    return -260 + 330 * p ** 1.7
 
 
 def camE(T):
@@ -593,8 +593,8 @@ def moveE(T):
 
 
 def anchorsE(T):
-    return {"ped1": {"keys": [[0, 128, -20, 0.6], [T.dur + 1, 152, -24, 0.6]], "h": 1.75, "linear": True},
-            "ped2": {"keys": [[0, 124, -27, 0.6], [T.dur + 1, 149, -29, 0.6]], "h": 1.75, "linear": True}}
+    return {"ped1": {"keys": [[0, 146, -22, 0.6], [T.dur + 1, 158, -24, 0.6]], "h": 1.75, "linear": True},
+            "ped2": {"keys": [[0, 143, -29, 0.6], [T.dur + 1, 156, -30, 0.6]], "h": 1.75, "linear": True}}
 
 
 def drawE(f):
@@ -722,7 +722,7 @@ SCENES = [
               cues=lambda T: [(0.0, "surge", 1.0), (0.2, "run", 0.6), (T.word(1, "crash"), "boom", 0.7)], pad=0.2),
     FilmScene("F_pole", LINES[12:15], drawF, "pole", "polar", camF, anchorsF, module=M, overlay=ovF,
               keywords=[(0, "Pole"), (1, "place"), (2, "grab")], named=[(0, "safe", "you")],
-              exprs={"you": ["neutral", "happy", "smug"]}, exposure=-0.35, fstop=2.8, bloom=0.8, trans="cut",
+              exprs={"you": ["neutral", "happy", "smug"]}, exposure=-0.9, fstop=2.8, bloom=0.8, trans="cut",
               cues=lambda T: [(0.0, "polar", 0.7), (T.word(0, "Pole"), "reveal", 0.5),
                               (T.word(2, "Comment"), "ding", 0.5)], pad=0.8),
 ]
