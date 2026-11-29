@@ -72,7 +72,7 @@ def render_shots(ep, workdir, fps=15, w=540, h=960, samples=8, only=None, smooth
             sp = os.path.join(d, "spec.json")
             json.dump(spec, open(sp, "w"))
             print(f"[3d] rendering shot {sc.name}: {n} frames", flush=True)
-            subprocess.run([sys.executable, os.path.join(ROOT, "engine3d", "shot.py"), sp], check=True,
+            subprocess.run([sys.executable] + ([os.environ["RESUME_WRAP"]] if os.environ.get("RESUME_WRAP") else []) + [os.path.join(ROOT, "engine3d", "shot.py"), sp], check=True,
                            stdout=subprocess.DEVNULL)
             open(stamp, "w").write(key)
         if smooth and not os.path.exists(os.path.join(d, "smooth.key")) or \
