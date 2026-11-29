@@ -522,10 +522,12 @@ def edge_voice(text, voice="en-US-ChristopherNeural", rate="-5%", pitch="-2Hz"):
         proxy = os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy")
         if proxy:
             cmd[1:1] = ["--proxy", proxy]
-        for _ in range(3):
+        import time
+        for k in range(8):  # the service is occasionally flaky: retry with backoff
             subprocess.run(cmd, capture_output=True)
             if os.path.exists(path) and os.path.getsize(path) > 1000:
                 break
+            time.sleep(1.5 * (k + 1))
         else:
             raise RuntimeError(f"edge-tts failed for: {text}")
     return path
@@ -669,3 +671,147 @@ def sfx_jam():
 SFX.update({"mg1": lambda: sfx_mg(1.0, seed=1), "mg2": lambda: sfx_mg(2.0, seed=2), "mg05": lambda: sfx_mg(0.5, seed=3),
             "engine": lambda: sfx_engine(6.0), "wind": lambda: sfx_wind(14.0), "emu": sfx_emu,
             "shells": sfx_shells, "jam": sfx_jam})
+
+
+# ------------------------------------------------------------------ disaster kit (Earth Stops)
+def _norm(x, peak=0.9):
+    return (x / (np.max(np.abs(x)) + 1e-9) * peak).astype(np.float32)
+
+
+def sfx_boom(d=3.0):
+    """Planet-sized stop: sub drop + cracking impact + long debris rumble tail."""
+    t = _t(d)
+    sub = np.sin(2 * np.pi * np.cumsum(90 * np.exp(-t * 2.2) + 26) / SR) * np.exp(-t * 1.1)
+    crack = _bp(_noise(len(t), 41), 600, 6000) * np.exp(-t * 18)
+    rum = _lpf(_noise(len(t), 42), 160, 4) * np.exp(-t * 0.9) * 2.5
+    grit = _bp(_noise(len(t), 43), 1500, 5000) * np.exp(-t * 3) * (0.5 + 0.5 * np.sin(t * 90) ** 2) * 0.3
+    return _norm(_room(sub * 1.2 + crack * 0.7 + rum + grit, 0.4, 0.35))
+
+
+def sfx_scratch():
+    """Record scratch: fast back-and-forth pitch sweeps on a noisy tone."""
+    t = _t(0.55)
+    sp = np.sin(2 * np.pi * 5.5 * t) * 1600 + 1400
+    tone = np.sign(np.sin(2 * np.pi * np.cumsum(sp) / SR)) * 0.3 + _bp(_noise(len(t), 44), 1000, 5000) * 0.6
+    return _norm(tone * _env(len(t), 0.003, 0.12), 0.7)
+
+
+def sfx_rewind(d=1.2):
+    """Tape rewind: rising warbly chirps."""
+    t = _t(d)
+    f = 500 + 2600 * (t / d) ** 1.5
+    x = np.sin(2 * np.pi * np.cumsum(f * (1 + 0.15 * np.sin(2 * np.pi * 37 * t))) / SR)
+    x = x * (0.6 + 0.4 * np.sign(np.sin(2 * np.pi * 14 * t)))
+    return _norm(x * np.minimum(1, t / 0.05) * np.minimum(1, (d - t) / 0.1), 0.45)
+
+
+def sfx_gale(d=6.0):
+    """Supersonic wind: a sonic-boom double crack, then a roaring, howling wall of air."""
+    t = _t(d)
+    nz = _noise(len(t), 45)
+    roar = _lpf(nz, 700, 4) * 2.2 + _bp(nz, 700, 2500) * 0.6
+    howl = np.sin(2 * np.pi * np.cumsum(380 + 120 * np.sin(2 * np.pi * 0.7 * t)) / SR) * 0.08
+    gust = 0.7 + 0.3 * np.sin(2 * np.pi * 1.3 * t) * np.sin(2 * np.pi * 0.37 * t)
+    x = (roar + howl) * gust * np.minimum(1, t / 0.25) * np.minimum(1, (d - t) / 1.0)
+    for k, tc in enumerate((0.0, 0.11)):  # N-wave double crack
+        i = int(tc * SR)
+        c = _bp(_noise(int(0.08 * SR), 46 + k), 200, 8000) * _env(int(0.08 * SR), 0.0003, 0.02) * 3
+        x[i:i + len(c)] += c
+    return _norm(x)
+
+
+def sfx_crash():
+    """Car/metal crash: heavy thud, crunching metal, glass."""
+    t = _t(1.4)
+    thud = np.sin(2 * np.pi * np.cumsum(120 * np.exp(-t * 12) + 40) / SR) * _env(len(t), 0.001, 0.18)
+    metal = sum(np.sin(2 * np.pi * f * t + k) for k, f in enumerate((523, 811, 1187, 1733))) / 4
+    metal = metal * _bp(_noise(len(t), 47), 300, 4000) * _env(len(t), 0.002, 0.35) * 2.0
+    out = thud * 1.2 + metal
+    g = sfx_glass()
+    i = int(0.05 * SR)
+    out[i:i + len(g)] += g[:len(out) - i] * 0.6
+    return _norm(_room(out, 0.25, 0.3))
+
+
+def sfx_surge(d=6.0):
+    """Mega-wave: deep growing water roar with hiss of spray."""
+    t = _t(d)
+    nz = _noise(len(t), 48)
+    body = _lpf(nz, 300, 4) * 3.0
+    hiss = _bp(nz, 2500, 9000) * 0.35
+    swell = np.minimum(1, (t / d) * 1.4) ** 1.5
+    return _norm((body + hiss * swell) * swell * np.minimum(1, (d - t) / 0.6))
+
+
+def sfx_riser(d=3.0):
+    """Tension riser: rising detuned tones + noise swell, cut dead at the end."""
+    t = _t(d)
+    f = 110 * 2 ** (2.2 * t / d)
+    x = sum(np.sin(2 * np.pi * np.cumsum(f * r) / SR) for r in (1.0, 1.007, 1.5, 2.003)) / 4
+    nz = _bp(_noise(len(t), 49), 2000, 7000) * (t / d) ** 2 * 0.4
+    return _norm((x + nz) * (t / d) ** 1.6, 0.7)
+
+
+def sfx_whoosh_big():
+    """Body launched past the camera: doppler whoosh with a low push."""
+    t = _t(0.9)
+    nz = _noise(len(t), 50)
+    w = _bp(nz, 300, 3000) * np.sin(np.pi * t / 0.9) ** 3
+    low = np.sin(2 * np.pi * np.cumsum(140 - 80 * t) / SR) * np.sin(np.pi * t / 0.9) ** 2 * 0.4
+    return _norm(w + low)
+
+
+def sfx_polar(d=10.0):
+    """Polar plateau: thin high wind, flag flutter."""
+    t = _t(d)
+    nz = _noise(len(t), 51)
+    w = _bp(nz, 400, 2200) * (0.6 + 0.4 * np.sin(2 * np.pi * 0.21 * t))
+    flap = _bp(_noise(len(t), 52), 150, 600) * (np.sin(2 * np.pi * 7 * t) > 0.6) * 0.5
+    return _norm((w + flap) * np.minimum(1, t / 1.0) * np.minimum(1, (d - t) / 1.0), 0.6)
+
+
+def sfx_city(d=10.0):
+    """Morning city: distant traffic hum + birds."""
+    t = _t(d)
+    hum = _lpf(_noise(len(t), 53), 400, 2) * 1.5
+    birds = np.zeros(len(t), np.float32)
+    for tc in (0.8, 1.0, 3.6, 5.2, 5.35, 8.1):
+        i = int(tc * SR)
+        tt = _t(0.12)
+        ch = np.sin(2 * np.pi * np.cumsum(3200 + 1200 * np.sin(tt * 80)) / SR) * _env(len(tt), 0.01, 0.04)
+        birds[i:i + len(tt)] += ch[:max(0, len(t) - i)] * 0.25
+    return _norm((hum + birds) * np.minimum(1, t / 0.5) * np.minimum(1, (d - t) / 0.5), 0.5)
+
+
+SFX.update({"boom": sfx_boom, "scratch": sfx_scratch, "rewind": sfx_rewind, "gale": sfx_gale, "crash": sfx_crash,
+            "surge": sfx_surge, "riser": sfx_riser, "whooshbig": sfx_whoosh_big, "polar": sfx_polar,
+            "city": sfx_city})
+
+
+def music_epic(total, bpm=80, seed=0):
+    """Original cinematic documentary bed: low string drone in D minor, soft pulse, taiko hits every 2 bars."""
+    t = _t(total)
+    beat = 60.0 / bpm
+    prog = [(73.42, 87.31, 110.0), (58.27, 87.31, 116.54), (65.41, 98.0, 130.81), (55.0, 82.41, 110.0)]
+    out = np.zeros(len(t), np.float32)
+    bar = beat * 4
+    for k in range(int(total / bar) + 1):
+        a, b = int(k * bar * SR), min(len(t), int((k + 1) * bar * SR) + int(0.3 * SR))
+        if a >= len(t):
+            break
+        tt = _t((b - a) / SR)
+        ch = prog[k % 4]
+        pad = sum(np.sin(2 * np.pi * f * d * tt) for f in ch for d in (1.0, 1.004)) / 6
+        env = np.minimum(1, tt / 0.6) * np.minimum(1, ((b - a) / SR - tt) / 0.5)
+        out[a:b] += (pad * env * 0.5).astype(np.float32)
+        for q in range(4):  # soft eighth pulse on the root
+            i = a + int(q * beat * SR)
+            pt = _t(0.25)
+            p = np.sin(2 * np.pi * ch[0] * 2 * pt) * _env(len(pt), 0.005, 0.12) * 0.25
+            out[i:i + len(pt)] += p[:max(0, len(t) - i)]
+        if k % 2 == 0:  # taiko
+            tk = _t(0.8)
+            hit = np.sin(2 * np.pi * np.cumsum(95 * np.exp(-tk * 9) + 48) / SR) * _env(len(tk), 0.002, 0.25)
+            out[a:a + len(tk)] += hit[:max(0, len(t) - a)] * 0.7
+    out = _lpf(out, 2500)
+    return _norm(out * np.minimum(1, t / 1.5) * np.minimum(1, (total - t) / 1.5), 0.8)

@@ -26,13 +26,14 @@ MEME_FACES = {"shock"}
 
 class FilmScene(Scene):
     def __init__(self, name, lines, draw, set_name, light, cam, anchors, module="sets_pirate", keywords=(),
-                 named=(), exprs=None, exposure=0.0, move=None, **kw):
+                 named=(), exprs=None, exposure=0.0, move=None, fstop=None, bloom=0.0, **kw):
         super().__init__(name, lines, draw, **kw)
         self.set_name, self.light, self.cam_fn, self.anchors_fn = set_name, light, cam, anchors
         self.module, self.keywords, self.named = module, list(keywords), list(named)
         self.exprs = exprs or {}  # {char_name: [expr per line]}
         self.exposure = exposure
-        self.move_fn = move  # optional: Timing -> {object_name: [[t, x, y, z, rot_z], ...]}
+        self.move_fn = move  # optional: Timing -> {object_name: [[t, x, y, z, rot_z(, rot_x, rot_y)], ...]}
+        self.fstop, self.bloom = fstop, bloom  # depth of field (camera f-stop) and highlight bloom amount
         self.shot = None  # engine.film.Shot once rendered
 
     def cam_keys(self):
@@ -57,6 +58,10 @@ def render_shots(ep, workdir, fps=15, w=540, h=960, samples=8, only=None, smooth
         spec = {"set": sc.set_name, "module": sc.module, "light": sc.light, "out": d, "w": w, "h": h,
                 "samples": samples, "exposure": sc.exposure, "times": [i / fps for i in range(n)],
                 "cam": sc.cam_keys(), "anchors": sc.anchor_spec(), "move": sc.move_spec()}
+        if sc.fstop:
+            spec["fstop"] = sc.fstop
+        if sc.bloom:
+            spec["bloom"] = sc.bloom
         # the key covers the shot plan AND the code that builds/renders the set, so editing a set re-renders it
         code = b"".join(open(os.path.join(ROOT, "engine3d", f), "rb").read()
                         for f in (f"{sc.module}.py", "sets.py", "shot.py"))

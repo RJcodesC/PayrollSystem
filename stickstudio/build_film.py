@@ -24,9 +24,10 @@ if __name__ == "__main__":
     if "--checks-only" in sys.argv:
         sys.exit(0)
     prev = "--preview" in sys.argv
+    q = getattr(ep, "quality", None) or dict(w=540, h=960, samples=8)  # full-render quality (episode may raise it)
     render_shots(ep, os.path.join(ROOT, "cache", "shots", ep.slug + ("_prev" if prev else "")),
-                 fps=8 if prev else 15, w=270 if prev else 540, h=480 if prev else 960, samples=4 if prev else 8,
-                 smooth=not prev)
+                 fps=8 if prev else 15, w=270 if prev else q["w"], h=480 if prev else q["h"],
+                 samples=4 if prev else q["samples"], smooth=not prev)
     print("checks (after render):")
     ok, res = run_checks(ep)
     ok = limb_check(ep)[0] and ok

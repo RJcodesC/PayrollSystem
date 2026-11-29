@@ -150,6 +150,18 @@ def main(spec_path):
     sc.cycles.samples = spec.get("samples", 8)
     sc.cycles.use_denoising = True
     sc.cycles.max_bounces = 4
+    # quality: adaptive sampling + OIDN with albedo/normal guides, clamped indirect (no fireflies), no caustics
+    sc.cycles.use_adaptive_sampling = True
+    sc.cycles.adaptive_threshold = spec.get("noise", 0.03)
+    sc.cycles.denoiser = "OPENIMAGEDENOISE"
+    sc.cycles.denoising_input_passes = "RGB_ALBEDO_NORMAL"
+    sc.cycles.denoising_prefilter = "ACCURATE"
+    sc.cycles.sample_clamp_indirect = 4.0
+    sc.cycles.blur_glossy = 1.0
+    sc.cycles.caustics_reflective = sc.cycles.caustics_refractive = False
+    sc.cycles.diffuse_bounces, sc.cycles.glossy_bounces = 3, 3
+    sc.cycles.transparent_max_bounces = 16
+    sc.render.film_transparent = False
     sc.render.use_persistent_data = True
     sc.render.resolution_x, sc.render.resolution_y = spec.get("w", 540), spec.get("h", 960)
     sc.view_settings.view_transform = "AgX"
@@ -170,17 +182,25 @@ def main(spec_path):
             for ka, kb in zip(ks, ks[1:]):
                 if ka[0] <= t <= kb[0]:
                     p = (t - ka[0]) / max(1e-6, kb[0] - ka[0])  # linear: vehicles keep their speed
-                    k = [ka[j] + (kb[j] - ka[j]) * p for j in range(1, 5)]
+                    k = [ka[j] + (kb[j] - ka[j]) * p for j in range(1, len(ka))]
             movers[n].location = k[:3]
-            movers[n].rotation_euler = (0, 0, math.radians(k[3]))
+            rx, ry = (k[4], k[5]) if len(k) >= 6 else (0.0, 0.0)  # optional tumble
+            movers[n].rotation_euler = (math.radians(rx), math.radians(ry), math.radians(k[3]))
             moved += [round(v, 3) for v in k]
         loc, tgt, lens = cam_at(spec["cam"], t)
         cam.location = loc
         cam.rotation_euler = (tgt - loc).to_track_quat("-Z", "Y").to_euler()
         cam.data.lens = lens
+        fst = spec.get("fstop")
+        if fst:  # shallow depth of field, focused where the camera looks (where the characters stand)
+            cam.data.dof.use_dof = True
+            cam.data.dof.focus_distance = (tgt - loc).length
+            cam.data.dof.aperture_fstop = fst
         bpy.context.view_layer.update()
         pose = (round(loc.x, 4), round(loc.y, 4), round(loc.z, 4), round(tgt.x, 4), round(tgt.y, 4), round(tgt.z, 4),
                 round(lens, 3), *moved)
+        if spec.get("always"):  # animated world (e.g. a spinning planet): never reuse frames
+            pose = pose + (i,)
         fname = os.path.join(out, f"frame_{i:05d}.png")
         if pose == last_pose and last_file:
             fname = last_file  # camera at rest: reuse the previous render
@@ -212,6 +232,7 @@ def main(spec_path):
         proj["frames"].append({"t": t, "file": os.path.basename(fname), "anchors": anchors})
         print("FRAME", i, len(spec["times"]), flush=True)
     proj["haze"] = {"amount": haze, "color": haze_col}
+    proj["bloom"] = spec.get("bloom", 0.0)
     json.dump(proj, open(os.path.join(out, "proj.json"), "w"))
 
 

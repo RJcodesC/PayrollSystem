@@ -185,6 +185,8 @@ class Episode:
             music = audio.music_horror(self.total)
         elif self.music == "mystery":
             music = audio.music_mystery(self.total)
+        elif self.music == "epic":
+            music = audio.music_epic(self.total)
         out = audio.mix(self.total, clips, events, music, music_gain=self.music_gain)
         sf.write(path, out, audio.SR)
         return path

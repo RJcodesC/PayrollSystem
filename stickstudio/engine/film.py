@@ -54,6 +54,17 @@ class Shot:
             col = np.array(self.haze["color"], np.float32)
             img = img * (1 - f[..., None]) + col * f[..., None]
         img = grade(img)
+        bl = self.proj.get("bloom", 0.0)
+        if bl:  # highlight bloom: bright parts bleed soft light (sun glints, lamps, the sky near the sun)
+            from PIL import ImageFilter
+            hi = np.clip((img - 0.72) / 0.28, 0, 1) ** 2
+            h0, w0 = hi.shape[:2]
+            small = Image.fromarray((hi * 255).astype(np.uint8)).resize((w0 // 4, h0 // 4), Image.BILINEAR)
+            glow = 0
+            for r in (2, 6, 14):
+                glow = glow + np.asarray(small.filter(ImageFilter.GaussianBlur(r)).resize((w0, h0), Image.BILINEAR),
+                                         np.float32) / 255
+            img = 1 - (1 - img) * (1 - np.clip(glow / 3 * bl, 0, 1))  # screen blend
         img = (np.clip(img, 0, 1) * 255).astype(np.uint8)
         h, w = img.shape[:2]
         rgba = np.dstack([img[..., 2], img[..., 1], img[..., 0], np.full((h, w), 255, np.uint8)])  # cairo BGRA
