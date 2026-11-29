@@ -152,7 +152,7 @@ def main(spec_path):
     sc.cycles.max_bounces = 4
     # quality: adaptive sampling + OIDN with albedo/normal guides, clamped indirect (no fireflies), no caustics
     sc.cycles.use_adaptive_sampling = True
-    sc.cycles.adaptive_threshold = spec.get("noise", 0.03)
+    sc.cycles.adaptive_threshold = spec.get("noise", 0.05)
     sc.cycles.denoiser = "OPENIMAGEDENOISE"
     sc.cycles.denoising_input_passes = "RGB_ALBEDO_NORMAL"
     sc.cycles.denoising_prefilter = "ACCURATE"

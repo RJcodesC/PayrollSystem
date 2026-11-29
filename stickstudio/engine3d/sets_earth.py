@@ -696,7 +696,7 @@ def build_coast(sc):
     cols = [(0.9, 0.85, 0.75), (0.55, 0.75, 0.85), (0.95, 0.75, 0.5), (0.85, 0.55, 0.55), (0.7, 0.85, 0.65)]
     for i in range(90):
         x, y = rnd.uniform(56, 150), rnd.uniform(-120, 120)
-        if x > 135 and abs(y + 25) < 14:
+        if (x > 135 and abs(y + 25) < 14) or (x > 100 and abs(y + 21) < 9):
             continue
         house(x, y, cols[i % 5], i)
     for i in range(22):

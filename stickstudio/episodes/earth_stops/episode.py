@@ -605,8 +605,8 @@ def wave_x(T, t):
 
 def camE(T):
     tl = T.word(1, "land")
-    k = [K(0, (172, -27, 16), (30, 0, 7), 22)]
-    go(k, tl - 0.25, (160, -24, 14), (30, 0, 15), 20)
+    k = [K(0, (118, -22, 9.5), (0, 0, 12), 22)]
+    go(k, tl - 0.25, (112, -21, 8.5), (0, 0, 24), 20)
     hold(k, T.dur + 1)
     return k
 
@@ -617,8 +617,8 @@ def moveE(T):
 
 
 def anchorsE(T):
-    return {"ped1": {"keys": [[0, 146, -22, 0.6], [T.dur + 1, 158, -24, 0.6]], "h": 1.75, "linear": True},
-            "ped2": {"keys": [[0, 143, -29, 0.6], [T.dur + 1, 156, -30, 0.6]], "h": 1.75, "linear": True}}
+    return {"ped1": {"keys": [[0, 96, -17, 0.6], [T.dur + 1, 104, -19, 0.6]], "h": 1.75, "linear": True},
+            "ped2": {"keys": [[0, 93, -23, 0.6], [T.dur + 1, 101, -24, 0.6]], "h": 1.75, "linear": True}}
 
 
 def drawE(f):
@@ -753,4 +753,4 @@ SCENES = [
 
 EPISODE = Episode("earth_stops", SCENES, music="epic", music_gain=0.16, caption_style="ricks", caption_y=1440,
                   voice_tempo=1.05)
-EPISODE.quality = dict(w=720, h=1280, samples=20)
+EPISODE.quality = dict(w=720, h=1280, samples=12)
