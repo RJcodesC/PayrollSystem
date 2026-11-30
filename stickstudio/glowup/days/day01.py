@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(HERE)))
 
 from glowup.toon import silhouette, draw_dex, draw_stink, prop_card, prop_phone, prop_can, hexc, clamp, lerp  # noqa: E402
 from glowup.rooms import bedroom, bedroom_fx, grain, rays, FLOOR_CANS, W, H  # noqa: E402
-from glowup.hud import (hud, day_stamp, caption, tag, invite_card, phone_msg, comment_card, ab_cards, flash, binbag,  # noqa: E402
+from glowup.hud import (hud, day_stamp, caption, tag, invite_card, phone_msg, comment_card, ab_cards, watermark, flash, binbag,  # noqa: E402
                         text, ease, ease_out_back)
 
 DAY = 1
@@ -343,6 +343,7 @@ class Day:
         if L >= 15:
             hud_alpha = 1 - clamp((t - s(15) + 0.05) / 0.2)
         hud(ctx, days_left, glow, alpha=hud_alpha)
+        watermark(ctx)
         if L not in (5, 6):
             pass
         words, pop = tl.caption(t)

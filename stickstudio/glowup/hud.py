@@ -373,3 +373,22 @@ def ab_cards(ctx, t, pa, pb, a=("ICE COLD", "SHOWER", "ice"), b=("5 AM", "RUN", 
         fill_stroke(ctx, hexc("#15151c"), lw=8, ink=(1, 1, 1))
         text(ctx, "OR", 0, 4, 64, "#ffffff", stroke=0, font=HUD_FONT)
         ctx.restore()
+
+
+WATERMARK = "@30daysdexglowup"
+
+
+def watermark(ctx, label=WATERMARK, y=58):
+    """Outlined channel tag at the very top (reposts carry the name)."""
+    ctx.save()
+    ctx.select_font_face(HUD_FONT)
+    ctx.set_font_size(44)
+    xb, yb, w, h, xa, ya = ctx.text_extents(label)
+    ctx.move_to(W / 2 - w / 2 - xb, y - h / 2 - yb)
+    ctx.text_path(label)
+    ctx.set_source_rgba(0, 0, 0, 0.45)
+    ctx.set_line_width(6)
+    ctx.stroke_preserve()
+    ctx.set_source_rgba(1, 1, 1, 0.55)
+    ctx.fill()
+    ctx.restore()
