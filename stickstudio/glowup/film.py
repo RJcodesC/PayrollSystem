@@ -160,6 +160,20 @@ def _frame(i):
     surf = cairo.ImageSurface(cairo.FORMAT_RGB24, W, H)
     ctx = cairo.Context(surf)
     _EP.draw(ctx, t, _TL)
+    # zoom punch on shot cuts: the new shot lands 10% big and settles in ~0.2 s
+    L = _TL.line_at(t)
+    cut_t = _TL.s(L) - 0.05
+    if L in getattr(_EP, "cuts", ()) and 0 <= t - cut_t < 0.2:
+        k = (t - cut_t) / 0.2
+        z = 1 + 0.10 * (1 - k) ** 2
+        s2 = cairo.ImageSurface(cairo.FORMAT_RGB24, W, H)
+        c2 = cairo.Context(s2)
+        c2.translate(W / 2, H / 2)
+        c2.scale(z, z)
+        c2.translate(-W / 2, -H / 2)
+        c2.set_source_surface(surf, 0, 0)
+        c2.paint()
+        surf = s2
     surf.flush()
     buf = np.frombuffer(surf.get_data(), np.uint8).reshape(H, surf.get_stride() // 4, 4)[:, :W, :3]
     return buf[:, :, ::-1].tobytes()  # BGRA -> RGB

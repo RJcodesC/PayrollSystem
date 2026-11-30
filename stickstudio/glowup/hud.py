@@ -288,3 +288,88 @@ def binbag(ctx, x, y, fullness):
     ctx.set_line_width(8)
     ctx.stroke()
     ctx.restore()
+
+
+def _icon_ice(ctx, s=1.0):
+    ctx.save()
+    ctx.scale(s, s)
+    for k in range(3):  # snowflake
+        ctx.save()
+        ctx.rotate(k * math.pi / 3)
+        ctx.new_path()
+        ctx.move_to(0, -70)
+        ctx.line_to(0, 70)
+        for yy in (-45, 45):
+            sgn = 1 if yy > 0 else -1
+            ctx.move_to(0, yy)
+            ctx.line_to(-18, yy + 18 * sgn)
+            ctx.move_to(0, yy)
+            ctx.line_to(18, yy + 18 * sgn)
+        ctx.set_source_rgb(0, 0, 0)
+        ctx.set_line_width(18)
+        ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+        ctx.stroke_preserve()
+        ctx.set_source_rgb(0.75, 0.93, 1.0)
+        ctx.set_line_width(9)
+        ctx.stroke()
+        ctx.restore()
+    ctx.restore()
+
+
+def _icon_sun(ctx, s=1.0):
+    ctx.save()
+    ctx.scale(s, s)
+    for k in range(10):
+        a = k * math.pi / 5
+        ctx.new_path()
+        ctx.move_to(math.cos(a) * 48, math.sin(a) * 48)
+        ctx.line_to(math.cos(a) * 74, math.sin(a) * 74)
+        ctx.set_source_rgb(0, 0, 0)
+        ctx.set_line_width(16)
+        ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+        ctx.stroke_preserve()
+        ctx.set_source_rgb(1, 0.82, 0.25)
+        ctx.set_line_width(8)
+        ctx.stroke()
+    ctx.arc(0, 0, 40, 0, 2 * math.pi)
+    fill_stroke(ctx, hexc("#ffd23f"), lw=7, ink=(0, 0, 0))
+    ctx.restore()
+
+
+ICONS = {"ice": _icon_ice, "sun": _icon_sun}
+
+
+def ab_cards(ctx, t, pa, pb, a=("ICE COLD", "SHOWER", "ice"), b=("5 AM", "RUN", "sun"), y=900, pick=None):
+    """Two big vote cards: A (blue, left) and B (orange, right). pa/pb = pop-in progress."""
+    for (lab1, lab2, icon), pp, x, col, letter, tilt in ((a, pa, 285, "#2f80ff", "A", -0.05),
+                                                       (b, pb, 795, "#ff7a1a", "B", 0.05)):
+        if pp <= 0:
+            continue
+        k = ease_out_back(pp)
+        wob = 1 + 0.03 * math.sin(t * 6 + x)
+        ctx.save()
+        ctx.translate(x, y)
+        ctx.rotate(tilt + 0.02 * math.sin(t * 2.5 + x))
+        ctx.scale(k * wob, k * wob)
+        rrect(ctx, -225 + 10, -330 + 14, 450, 660, 36, hexc("#000000", 0.35), lw=0.01)
+        rrect(ctx, -225, -330, 450, 660, 36, hexc(col), lw=10)
+        rrect(ctx, -195, -150, 390, 280, 26, hexc("#ffffff", 0.18), lw=0.01)
+        ctx.save()
+        ctx.translate(0, -10)
+        ICONS[icon](ctx, 1.25)
+        ctx.restore()
+        ctx.arc(0, -270, 74, 0, 2 * math.pi)
+        fill_stroke(ctx, hexc("#15151c"), lw=8, ink=(1, 1, 1))
+        text(ctx, letter, 0, -266, 100, "#ffffff", stroke=0, font=HUD_FONT)
+        text(ctx, lab1, 0, 200, 70, "#ffffff", stroke=14, font=HUD_FONT)
+        text(ctx, lab2, 0, 275, 70, "#ffd23f", stroke=14, font=HUD_FONT)
+        ctx.restore()
+    if pa > 0 and pb > 0:
+        k = ease_out_back(min(pa, pb))
+        ctx.save()
+        ctx.translate(W / 2, y + 10)
+        ctx.scale(k, k)
+        ctx.arc(0, 0, 70, 0, 2 * math.pi)
+        fill_stroke(ctx, hexc("#15151c"), lw=8, ink=(1, 1, 1))
+        text(ctx, "OR", 0, 4, 64, "#ffffff", stroke=0, font=HUD_FONT)
+        ctx.restore()

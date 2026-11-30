@@ -6,9 +6,9 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(os.path.dirname(HERE)))
 
-from glowup.toon import draw_dex, draw_stink, prop_card, prop_phone, prop_can, hexc, clamp, lerp  # noqa: E402
-from glowup.rooms import bedroom, rays, FLOOR_CANS, W, H  # noqa: E402
-from glowup.hud import (hud, day_stamp, caption, tag, invite_card, phone_msg, comment_card, flash, binbag,  # noqa: E402
+from glowup.toon import silhouette, draw_dex, draw_stink, prop_card, prop_phone, prop_can, hexc, clamp, lerp  # noqa: E402
+from glowup.rooms import bedroom, bedroom_fx, grain, rays, FLOOR_CANS, W, H  # noqa: E402
+from glowup.hud import (hud, day_stamp, caption, tag, invite_card, phone_msg, comment_card, ab_cards, flash, binbag,  # noqa: E402
                         text, ease, ease_out_back)
 
 DAY = 1
@@ -26,6 +26,7 @@ class Day:
     lead_in = 0.05
     tail = 1.6
     music_gain = 0.20
+    cuts = {1, 2, 3, 4, 5, 7, 9, 12, 13, 14, 15}
 
     lines = [
         dict(text="My ex invited me to her wedding...", gap=0.0),                      # 0
@@ -46,7 +47,9 @@ class Day:
              cap="2 is more than 0. Glow up: 3 percent.", gap=0.6),                    # 12
         dict(text="And then she texted me.", gap=0.3),                                 # 13
         dict(text="Oh... I'm coming.", gap=1.3),                                       # 14
-        dict(text="No options today. The top comment decides day two.", gap=0.35),     # 15
+        dict(text="So what's tomorrow? A: an ice cold shower... or B: a five A.M. run.",
+             cap="So what's tomorrow? A: ice cold shower... or B: 5 AM run.", gap=0.35),   # 15
+        dict(text="Comment A or B. Most votes wins.", gap=0.15),                       # 16
     ]
 
     colors = {"EX": "#ff4b4b", "WEDDING": "#ffd23f", "JOKE": "#ff4b4b", "30": "#ffd23f", "YOU": "#3ee07a",
@@ -54,7 +57,9 @@ class Day:
               "3": "#3ee07a", "PERCENT": "#3ee07a", "PEPPERONI": "#ff4b4b", "PIZZA": "#ff4b4b", "TOP": "#ffd23f",
               "COMMENT": "#ffd23f", "COMING": "#ffd23f", "FAIR": "#ffd23f", "BACK": "#ffd23f", "TWO": "#ffd23f",
               "ENERGY": "#3ee07a", "DRINKS": "#3ee07a", "SLEEP": "#5aa0ff", "TEXTED": "#5aa0ff", "2": "#ffd23f",
-              "0": "#ff4b4b"}
+              "0": "#ff4b4b", "A": "#5aa0ff", "A:": "#5aa0ff", "B": "#ff9a3c", "B:": "#ff9a3c",
+              "ICE": "#5aa0ff", "SHOWER": "#5aa0ff", "5": "#ff9a3c", "AM": "#ff9a3c", "RUN.": "#ff9a3c",
+              "RUN": "#ff9a3c", "VOTES": "#3ee07a"}
 
     # ---------------------------------------------------------------- sound
     def sfx(self, tl):
@@ -72,8 +77,14 @@ class Day:
         ev += [(s(11) + 0.35, "hit", 1.0), (s(11) + 0.35, "crash", 0.35), (s(12) + 1.2, "ding", 0.8),
                (tl.e(12) - 0.4, "chaching", 0.7), (s(13), "buzz", 0.7), (s(13) + 0.9, "pop", 0.6),
                (s(14) - 0.6, "pop", 0.6), (s(14) + 0.2, "whooshbig", 0.6), (s(14) + 0.3, "stamp", 0.6),
-               (s(15), "whoosh", 0.7), (s(15) + 0.5, "pop", 0.8), (tl.e(15) - 0.3, "dun", 0.6)]
+               (s(15) - 0.1, "whooshbig", 0.7)]
+        a_t, b_t = self._ab(tl)
+        ev += [(a_t, "pop", 0.9), (b_t, "pop", 0.9), (s(16), "stamp", 0.8), (s(16) + 0.1, "riser", 0.4)]
         return ev
+
+    def _ab(self, tl):
+        a, b = tl.s(15), tl.e(15)
+        return a + (b - a) * 0.28, a + (b - a) * 0.66
 
     def _counts(self, tl):
         a, b = tl.s(10), tl.e(10)
@@ -110,6 +121,7 @@ class Day:
             face = "shock" if L == 1 else "tired"
             draw_dex(ctx, 540, 1560, 1.0, G, dict(base, face=face, r_up=38, r_lo=-78, hold=(1, prop_card)), t)
             draw_stink(ctx, 540, 900, 1.0, t)
+            bedroom_fx(ctx, t)
             ctx.restore()
             day_stamp(ctx, DAY, clamp(0.55 + t / 0.5))
             if L == 1:
@@ -128,6 +140,7 @@ class Day:
             bedroom(ctx, t)
             draw_dex(ctx, 540, 1560, 1.0, G, dict(base, face="tired", look=(0.6, 0), blink=0.0), t)
             draw_stink(ctx, 540, 900, 1.0, t)
+            bedroom_fx(ctx, t)
             ctx.restore()
         elif L == 4:
             k = ease(p(4, t))
@@ -135,6 +148,7 @@ class Day:
             bedroom(ctx, t)
             draw_dex(ctx, 540, 1560, 1.0, G, dict(base, face="sad" if p(4, t) > 0.7 else "tired"), t)
             draw_stink(ctx, 540, 900, 1.0, t)
+            bedroom_fx(ctx, t)
             ctx.restore()
             pp = p(4, t)
             tag(ctx, "3 YEARS OF\nENERGY DRINKS", 300, 1280, 160, 1660, clamp((pp - 0.0) / 0.12), "#3ee07a")
@@ -146,13 +160,25 @@ class Day:
             if L == 5:
                 k = ease_out_back(clamp((t - s(5)) / 0.4))
                 ctx.save()
-                ctx.translate(W / 2, 760)
+                ctx.translate(W / 2, 560)
                 ctx.scale(k, k)
-                text(ctx, "30", 0, 0, 420, "#ffd23f", stroke=40)
-                text(ctx, "DAYS", 0, 250, 150, "#ffffff", stroke=26)
+                text(ctx, "30", -205, 0, 300, "#ffd23f", stroke=36)
+                text(ctx, "DAYS", 195, 30, 150, "#ffffff", stroke=26)
                 ctx.restore()
-                draw_dex(ctx, 540, 1700, 0.62, G, dict(base, face="scared", l_up=40, l_lo=-30, r_up=40, r_lo=-30), t)
-                draw_stink(ctx, 540, 1700 - 640 * 0.62, 0.62, t)
+                kk = ease_out_back(clamp((t - s(5) - 0.5) / 0.4))
+                draw_dex(ctx, 290, 1640, 0.6, G, dict(base, face="scared"), t)
+                draw_stink(ctx, 290, 1640 - 640 * 0.6, 0.6, t)
+                if kk > 0:
+                    ctx.save()
+                    ctx.translate(800, 1640)
+                    ctx.scale(kk, kk)
+                    silhouette(ctx, 0, 0, 0.62, 1.0, dict(face="smug", l_up=95, l_lo=-125, r_up=95, r_lo=-125,
+                                                          breathe=False), t)
+                    text(ctx, "?", 0, -380, 220, "#3fe0ff", stroke=30)
+                    ctx.restore()
+                text(ctx, "DAY 1", 290, 1760, 80, "#ff4b4b", stroke=16)
+                if kk > 0:
+                    text(ctx, "DAY 30", 800, 1760, 80, "#3fe0ff", stroke=16)
             else:
                 k1 = ease_out_back(clamp((t - s(6)) / 0.35))
                 k2 = ease_out_back(clamp((t - (s(6) + (e(6) - s(6)) * 0.62)) / 0.35))
@@ -197,6 +223,7 @@ class Day:
                 prop_can(ctx, 0.4, col)
                 ctx.restore()
             draw_stink(ctx, 560, 900, 1.0, t, amount=0.8)
+            bedroom_fx(ctx, t)
             ctx.restore()
             count = int(lerp(0, 47, pp7)) if L == 7 else 47
             pop = clamp((t - s(8)) / 0.25) if L == 8 else 0
@@ -255,6 +282,7 @@ class Day:
             draw_dex(ctx, 540, 1560, 1.0, G, dict(base, face="happy" if mouth < 0.1 else "tired", r_up=150, r_lo=-160,
                                                   l_up=8, l_lo=6), t)
             draw_stink(ctx, 540, 900, 1.0, t, amount=0.6)
+            bedroom_fx(ctx, t)
             ctx.restore()
             glow = GLOW_START + (GLOW_END - GLOW_START) * ease(clamp((t - s(12) - 1.1) / 0.8))
             if t > s(12) + 1.1:
@@ -287,24 +315,39 @@ class Day:
             ctx.fill()
         else:
             glow = GLOW_END
-            rays(ctx, t, cy=H * 0.42)
+            rays(ctx, t, cy=H * 0.45)
             ctx.restore()
-            k = ease_out_back(clamp((t - s(15)) / 0.3))
+            k = ease_out_back(clamp((t - s(15) + 0.05) / 0.3))
             ctx.save()
-            ctx.translate(W / 2, 400)
+            ctx.translate(W / 2, 330)
             ctx.scale(k, k)
-            text(ctx, "NO OPTIONS", 0, -60, 120, "#ffffff", stroke=22)
-            text(ctx, "TODAY", 0, 70, 120, "#ffd23f", stroke=22)
+            text(ctx, "WHAT'S", 0, -60, 110, "#ffffff", stroke=22)
+            text(ctx, "TOMORROW?", 0, 60, 120, "#ffd23f", stroke=22)
             ctx.restore()
-            comment_card(ctx, t, clamp((t - s(15) - 0.45) / 0.3), y=860)
-            draw_dex(ctx, 540, 1780, 0.5, G, dict(base, face="determined", l_up=95, l_lo=-125, r_up=95, r_lo=-125), t)
+            a_t, b_t = self._ab(tl)
+            ab_cards(ctx, t, clamp((t - a_t) / 0.3), clamp((t - b_t) / 0.3), y=830)
+            draw_dex(ctx, 540, 1830, 0.42, G, dict(base, face="determined" if L == 15 else "smug", l_up=95, l_lo=-125,
+                                                   r_up=95, r_lo=-125), t)
+            if L == 16:
+                kb = ease_out_back(clamp((t - s(16)) / 0.3))
+                ctx.save()
+                ctx.translate(W / 2, 1250)
+                ctx.rotate(-0.04)
+                ctx.scale(kb, kb)
+                from glowup.rooms import rrect
+                rrect(ctx, -400, -70, 800, 140, 26, hexc("#e8312f"), lw=8)
+                text(ctx, "COMMENT A OR B", 0, 4, 84, "#ffffff", stroke=0, font="Anton")
+                ctx.restore()
 
+        grain(ctx, t)
+        if L >= 15:
+            hud_alpha = 1 - clamp((t - s(15) + 0.05) / 0.2)
         hud(ctx, days_left, glow, alpha=hud_alpha)
         if L not in (5, 6):
             pass
         words, pop = tl.caption(t)
         if words and L not in (2, 13):
-            caption(ctx, words, self.colors, y=1450 if L not in (15,) else 1720, pop=pop)
+            caption(ctx, words, self.colors, y=1450 if L < 15 else 1410, pop=pop)
         elif words:
             caption(ctx, words, self.colors, y=1730, pop=pop)
 

@@ -53,7 +53,50 @@ def bedroom(ctx, t, mess=1.0, cans_left=None, day_light=0.0):
         ctx.set_source_rgba(0, 0, 0, 0.18)
         ctx.set_line_width(4)
         ctx.stroke()
+    # floor planks: alternating tone + nail dots
+    for i in range(8):
+        y = FLOOR + 30 + i * 90
+        off = (i * 230) % 400
+        for x in range(-400 + off, W, 400):
+            ctx.new_path()
+            ctx.move_to(x, y)
+            ctx.line_to(x, y + 90)
+            ctx.set_source_rgba(0, 0, 0, 0.15)
+            ctx.set_line_width(4)
+            ctx.stroke()
+        if i % 2:
+            ctx.rectangle(0, y, W, 90)
+            ctx.set_source_rgba(1, 1, 1, 0.025)
+            ctx.fill()
+    # wall: top-down darkening + ambient occlusion where wall meets floor
+    gw = cairo.LinearGradient(0, 0, 0, FLOOR)
+    gw.add_color_stop_rgba(0, 0, 0, 0, 0.35)
+    gw.add_color_stop_rgba(0.5, 0, 0, 0, 0.0)
+    gw.add_color_stop_rgba(0.92, 0, 0, 0, 0.0)
+    gw.add_color_stop_rgba(1, 0, 0, 0, 0.35)
+    ctx.rectangle(0, 0, W, FLOOR)
+    ctx.set_source(gw)
+    ctx.fill()
+    gf = cairo.LinearGradient(0, FLOOR, 0, FLOOR + 160)
+    gf.add_color_stop_rgba(0, 0, 0, 0, 0.45)
+    gf.add_color_stop_rgba(1, 0, 0, 0, 0.0)
+    ctx.rectangle(0, FLOOR, W, 160)
+    ctx.set_source(gf)
+    ctx.fill()
     rect(ctx, -10, FLOOR - 24, W + 20, 30, mixc("#1e1838", "#3b4778", day_light))
+    # gamer LED strip under the ceiling (purple/pink cycle), half of it dead when messy
+    led = (0.75 + 0.25 * math.sin(t * 2), 0.25, 0.95)
+    for x in range(0, W, 40):
+        dead = mess > 0.5 and 300 < x < 520
+        ctx.rectangle(x + 4, 18, 30, 12)
+        ctx.set_source_rgba(*(led if not dead else (0.2, 0.2, 0.25)), 1)
+        ctx.fill()
+    gl = cairo.LinearGradient(0, 0, 0, 260)
+    gl.add_color_stop_rgba(0, *led, 0.35)
+    gl.add_color_stop_rgba(1, *led, 0.0)
+    ctx.rectangle(0, 0, W, 260)
+    ctx.set_source(gl)
+    ctx.fill()
 
     # window with moon / day sky
     wx, wy, ww, wh = 640, 260, 300, 360
@@ -154,6 +197,41 @@ def bedroom(ctx, t, mess=1.0, cans_left=None, day_light=0.0):
             ctx.rotate(a)
             rrect(ctx, -40, -14, 80, 28, 14, hexc("#efefef"), lw=5)
             ctx.restore()
+    if mess > 0.3:
+        # laundry pile, floor pizza box, noodle cups
+        ctx.save()
+        ctx.translate(880, 1420)
+        for k, (dx, dy, rx, ry, c) in enumerate(((-60, 0, 90, 46, "#4a6fa5"), (40, -10, 80, 50, "#a54a4a"),
+                                                  (-10, -40, 70, 40, "#3a3a44"), (60, -50, 40, 26, "#e8e8e8"))):
+            ellipse(ctx, dx, dy, rx, ry, 0.1 * k)
+            fill_stroke(ctx, hexc(c), lw=5, shade=0.2)
+        ctx.restore()
+        ctx.save()
+        ctx.translate(560, 1820)
+        ctx.rotate(-0.12)
+        rect(ctx, -150, -40, 300, 60, hexc("#d9a55b"), lw=6)
+        ctx.new_path()
+        ctx.move_to(-150, -40)
+        ctx.line_to(-110, -150)
+        ctx.line_to(190, -150)
+        ctx.line_to(150, -40)
+        ctx.close_path()
+        fill_stroke(ctx, hexc("#e8b86a"), lw=6)
+        ellipse(ctx, 20, -95, 70, 28)
+        ctx.set_source_rgba(*hexc("#c0392b", 0.8))
+        ctx.fill()
+        ctx.restore()
+        for cx, cy in ((330, 1350), (720, 1700)):
+            ctx.new_path()
+            ctx.move_to(cx - 34, cy - 50)
+            ctx.line_to(cx + 34, cy - 50)
+            ctx.line_to(cx + 24, cy + 20)
+            ctx.line_to(cx - 24, cy + 20)
+            ctx.close_path()
+            fill_stroke(ctx, hexc("#f4f0e6"), lw=5, shade=0.2)
+            ctx.rectangle(cx - 30, cy - 34, 60, 14)
+            ctx.set_source_rgba(*hexc("#e4566a"))
+            ctx.fill()
     for x, y, a, col in FLOOR_CANS[:n]:
         ctx.save()
         ctx.translate(x, y)
@@ -230,3 +308,66 @@ def street(ctx, t, scroll=0.0):
     off3 = -(scroll * 1.0) % 160
     for k in range(-1, 8):
         rect(ctx, off3 + k * 160, 1500, 90, 16, hexc("#e8e8e8"), lw=0.01)
+
+
+_GRAIN = None
+
+
+def grain(ctx, t, amount=0.05):
+    """Animated film grain + vignette over the finished frame."""
+    global _GRAIN
+    if _GRAIN is None:
+        import numpy as np
+        rng = np.random.default_rng(1)
+        n = (rng.random((512, 512)) * 255).astype(np.uint8)
+        arr = np.dstack([n, n, n, np.full_like(n, 255)])
+        _GRAIN = cairo.ImageSurface.create_for_data(bytearray(arr.tobytes()), cairo.FORMAT_ARGB32, 512, 512)
+    pat = cairo.SurfacePattern(_GRAIN)
+    pat.set_extend(cairo.EXTEND_REPEAT)
+    m = cairo.Matrix()
+    k = int(t * 24)
+    m.translate((k * 137) % 512, (k * 291) % 512)
+    pat.set_matrix(m)
+    ctx.save()
+    ctx.set_operator(cairo.OPERATOR_OVERLAY)
+    ctx.set_source(pat)
+    ctx.paint_with_alpha(amount)
+    ctx.restore()
+    g = cairo.RadialGradient(W / 2, H * 0.48, 500, W / 2, H * 0.48, 1250)
+    g.add_color_stop_rgba(0, 0, 0, 0, 0)
+    g.add_color_stop_rgba(1, 0, 0, 0, 0.42)
+    ctx.rectangle(0, 0, W, H)
+    ctx.set_source(g)
+    ctx.fill()
+
+
+def bedroom_fx(ctx, t, mess=1.0, day_light=0.0):
+    """Light pass drawn OVER the character: monitor glow, moon beam, floating dust."""
+    ctx.save()
+    ctx.set_operator(cairo.OPERATOR_SCREEN)
+    flick = 0.85 + 0.15 * math.sin(t * 9) * math.sin(t * 2.3)
+    g = cairo.RadialGradient(890, 850, 40, 890, 850, 620)
+    g.add_color_stop_rgba(0, 0.25, 0.9, 0.8, 0.38 * flick)
+    g.add_color_stop_rgba(1, 0.25, 0.9, 0.8, 0.0)
+    ctx.rectangle(0, 0, W, H)
+    ctx.set_source(g)
+    ctx.fill()
+    if day_light < 0.6:
+        ctx.new_path()
+        ctx.move_to(640, 260)
+        ctx.line_to(940, 260)
+        ctx.line_to(700, 1900)
+        ctx.line_to(140, 1900)
+        ctx.close_path()
+        gb = cairo.LinearGradient(0, 260, 0, 1900)
+        gb.add_color_stop_rgba(0, 0.55, 0.6, 1.0, 0.16 * (1 - day_light))
+        gb.add_color_stop_rgba(1, 0.55, 0.6, 1.0, 0.0)
+        ctx.set_source(gb)
+        ctx.fill()
+    for k in range(18):  # dust motes drifting in the beam
+        x = 300 + ((k * 97 + t * (8 + k % 5)) % 560)
+        y = 500 + ((k * 211 - t * (5 + k % 3) * 6) % 1200)
+        ctx.arc(x, y, 2 + k % 3, 0, 2 * math.pi)
+        ctx.set_source_rgba(1, 1, 1, 0.35 * mess)
+        ctx.fill()
+    ctx.restore()
