@@ -110,7 +110,8 @@ HOLES = [(78, -350, 13, 10), (-62, -230, 10, 8)]
 def default_pose():
     # arm angles in degrees from straight down; + rotates the arm outward (away from the body)
     return dict(l_up=12, l_lo=8, r_up=12, r_lo=8, lean=0.0, bob=0.0, squash=0.0, hold=None,
-                face="tired", mouth=0.0, look=(0.0, 0.0), blink=0.0, breathe=True)
+                face="tired", mouth=0.0, look=(0.0, 0.0), blink=0.0, breathe=True, l_leg=0.0, r_leg=0.0,
+                shadow=True, red=0.0)
 
 
 def arm_points(side, sx, sy, up, lo, L1=150, L2=135):
@@ -148,6 +149,8 @@ def draw_dex(ctx, x, y, s, g=0.0, pose=None, t=0.0):
 
     # ground contact shadow
     ctx.save()
+    if not p["shadow"]:
+        ctx.scale(0.0001, 0.0001)
     ctx.scale(1, 0.16)
     gsh = cairo.RadialGradient(0, 0, 40, 0, 0, 220 + belly * 30)
     gsh.add_color_stop_rgba(0, 0, 0, 0, 0.45)
@@ -162,24 +165,32 @@ def draw_dex(ctx, x, y, s, g=0.0, pose=None, t=0.0):
     pants = mixc("#7d7f86", "#2f4a73", clamp((g - 0.3) / 0.4))
     hip_y = -175
     for side in (-1, 1):
+        lift = p["l_leg" if side < 0 else "r_leg"]   # 0 = standing, 1 = knee up (running)
         hx = side * (52 + belly * 12)
         fx = side * (58 + belly * 10)
-        tube(ctx, hx, hip_y, fx, -38, 70 + belly * 12, pants)
+        fy = -38 - lift * 120
+        if lift > 0.02:  # bent leg: thigh to a knee pushed out/forward, shin back down
+            kx, ky = hx + side * 30 * lift, hip_y + 80 - lift * 40
+            tube(ctx, hx, hip_y, kx, ky, 70 + belly * 12, pants)
+            tube(ctx, kx, ky, fx, fy, 64 + belly * 10, pants)
+        else:
+            tube(ctx, hx, hip_y, fx, fy, 70 + belly * 12, pants)
         if gross > 0.3 and side == 1:  # sweatpant stain
-            ellipse(ctx, fx - 4, -110, 16, 22)
+            ellipse(ctx, fx - 4, -110 - lift * 60, 16, 22)
             ctx.set_source_rgba(*hexc("#5a5040", 0.5 * gross))
             ctx.fill()
     # socks (mismatched when gross) + shoes (crusty slides -> clean sneakers)
     for side in (-1, 1):
         fx = side * (62 + belly * 10)
+        dy = -p["l_leg" if side < 0 else "r_leg"] * 120
         if gross > 0.3:
-            ctx.rectangle(fx - 28, -52, 56, 26)
+            ctx.rectangle(fx - 28, -52 + dy, 56, 26)
             fill_stroke(ctx, hexc("#e8e8e8" if side < 0 else "#e04a8a"), lw=5)
-        ellipse(ctx, fx + side * 8, -20, 60, 26)
+        ellipse(ctx, fx + side * 8, -20 + dy, 60, 26)
         fill_stroke(ctx, mixc("#4a4a52", "#ffffff", g), shade=SHADE)
         ctx.new_path()
-        ctx.move_to(fx + side * 8 - 54, -10)
-        ctx.line_to(fx + side * 8 + 54, -10)
+        ctx.move_to(fx + side * 8 - 54, -10 + dy)
+        ctx.line_to(fx + side * 8 + 54, -10 + dy)
         ctx.set_source_rgba(*hexc("#c94a3a" if g > 0.5 else "#2a2a30"))
         ctx.set_line_width(7)
         ctx.stroke()
@@ -414,6 +425,13 @@ def draw_head(ctx, hx, hy, g, p, t, skin_bad, tired, gross):
             ctx.arc(ax, ay, r, 0, 2 * math.pi)
             fill_stroke(ctx, hexc("#e8574e"), lw=3)
             dot(ctx, ax, ay - r * 0.2, r * 0.55, hexc("#fff4c8"))
+    if p["red"] > 0:  # exertion flush
+        ellipse(ctx, 0, 30, 130, 120)
+        rg = cairo.RadialGradient(0, 40, 20, 0, 40, 140)
+        rg.add_color_stop_rgba(0, 0.95, 0.15, 0.1, 0.45 * p["red"])
+        rg.add_color_stop_rgba(1, 0.95, 0.15, 0.1, 0.0)
+        ctx.set_source(rg)
+        ctx.fill()
     if g > 0.6:
         for side in (-1, 1):
             ellipse(ctx, side * 88, 62, 26, 14)
