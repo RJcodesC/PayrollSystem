@@ -1,0 +1,323 @@
+"""Home sets for full-day montages: bathroom mirror POV, crime tape, kitchen fridge, sink pour, frying pan,
+shower with steam, time-lapse overlay, snooze slam."""
+import math
+import random
+
+import cairo
+
+from .toon import INK, ellipse, fill_stroke, hexc, mixc, clamp, lerp, tube, prop_can
+from .rooms import rrect, rect, W, H
+from .hud import text, HUD_FONT, ease_out_back
+
+
+# ------------------------------------------------------------------ bathroom
+def bathroom(ctx, t, light=1.0):
+    """Tiled bathroom wall with a window letting in harsh morning light."""
+    ctx.rectangle(0, 0, W, H)
+    ctx.set_source_rgba(*mixc("#2c4a52", "#9fd3d8", light))
+    ctx.fill()
+    for y in range(0, H, 90):
+        for x in range(-45 * ((y // 90) % 2), W, 90):
+            ctx.rectangle(x + 3, y + 3, 84, 84)
+            ctx.set_source_rgba(1, 1, 1, 0.12)
+            ctx.fill()
+    # window + god rays
+    rect(ctx, 760, 180, 240, 300, hexc("#fff6d8"), lw=10)
+    ctx.save()
+    ctx.set_operator(cairo.OPERATOR_SCREEN)
+    ctx.new_path()
+    ctx.move_to(760, 180)
+    ctx.line_to(1000, 180)
+    ctx.line_to(700, 1900)
+    ctx.line_to(100, 1900)
+    ctx.close_path()
+    g = cairo.LinearGradient(0, 180, 0, 1900)
+    g.add_color_stop_rgba(0, 1, 0.95, 0.7, 0.45 * light)
+    g.add_color_stop_rgba(1, 1, 0.95, 0.7, 0.0)
+    ctx.set_source(g)
+    ctx.fill()
+    ctx.restore()
+    # towel rail
+    rect(ctx, 60, 520, 260, 16, hexc("#c8c8d0"), lw=5)
+    ctx.new_path()
+    ctx.move_to(90, 528)
+    ctx.line_to(290, 528)
+    ctx.line_to(280, 820)
+    ctx.line_to(100, 820)
+    ctx.close_path()
+    fill_stroke(ctx, hexc("#e4566a"), shade=0.2)
+
+
+def mirror_frame(ctx, t, crack=0.0):
+    """Overlay that turns the whole frame into a mirror: thick frame, glass streaks, toothpaste spots."""
+    ctx.new_path()
+    fw = 70
+    for (x, y, w, h) in ((0, 0, W, fw + 200), (0, H - fw - 120, W, fw + 120), (0, 0, fw, H), (W - fw, 0, fw, H)):
+        ctx.rectangle(x, y, w, h)
+        ctx.set_source_rgba(*hexc("#e8e2d2"))
+        ctx.fill()
+    rrect(ctx, fw, fw + 200, W - 2 * fw, H - 2 * fw - 320, 30, hexc("#000000", 0.0), lw=12)
+    for k in range(4):  # glass streaks
+        ctx.new_path()
+        x0 = 150 + k * 260
+        ctx.move_to(x0, 320)
+        ctx.line_to(x0 + 220, 320 + 220)
+        ctx.set_source_rgba(1, 1, 1, 0.12)
+        ctx.set_line_width(40)
+        ctx.stroke()
+    rr = random.Random(4)
+    for k in range(14):  # toothpaste spots
+        ctx.arc(rr.uniform(120, 960), rr.uniform(380, 1600), rr.uniform(4, 10), 0, 2 * math.pi)
+        ctx.set_source_rgba(1, 1, 1, 0.75)
+        ctx.fill()
+    # sink edge at the bottom
+    rrect(ctx, 40, H - 170, W - 80, 120, 40, hexc("#f4f4f6"), lw=8)
+
+
+def crime_tape(ctx, t, p):
+    """Two diagonal 'DO NOT CROSS' tapes slapped across the screen."""
+    if p <= 0:
+        return
+    for k, (ang, y, delay) in enumerate(((-0.22, 760, 0.0), (0.18, 1240, 0.2))):
+        pp = ease_out_back(clamp((p - delay) / 0.5))
+        if pp <= 0:
+            continue
+        ctx.save()
+        ctx.translate(W / 2, y)
+        ctx.rotate(ang)
+        ctx.translate((1 - pp) * (-1400 if k == 0 else 1400), 0)
+        ctx.rectangle(-900, -70, 1800, 140)
+        fill_stroke(ctx, hexc("#ffd23f"), lw=8, ink=(0, 0, 0))
+        for i in range(-3, 4):
+            text(ctx, "DO NOT CROSS", i * 520, 2, 74, "#15151c", stroke=0, font=HUD_FONT)
+        ctx.restore()
+
+
+# ------------------------------------------------------------------ kitchen
+def kitchen(ctx, t):
+    ctx.rectangle(0, 0, W, H)
+    ctx.set_source_rgba(*hexc("#e8c46a"))
+    ctx.fill()
+    for x in range(0, W, 100):
+        ctx.rectangle(x, 0, 50, 1180)
+        ctx.set_source_rgba(1, 1, 1, 0.08)
+        ctx.fill()
+    # cabinets
+    for x in range(40, W - 40, 250):
+        rect(ctx, x, 140, 230, 300, hexc("#7a9e5a"), lw=7)
+        ctx.arc(x + 200, 300, 10, 0, 2 * math.pi)
+        fill_stroke(ctx, hexc("#d8d8d8"), lw=4)
+    # counter
+    rect(ctx, -10, 1180, W + 20, 60, hexc("#d8d0c0"))
+    rect(ctx, -10, 1240, W + 20, 700, hexc("#6a8a4a"))
+    for x in range(40, W, 250):
+        rect(ctx, x, 1290, 220, 560, hexc("#7a9e5a"), lw=6)
+    g = cairo.LinearGradient(0, 0, 0, H)
+    g.add_color_stop_rgba(0, 0, 0, 0, 0.25)
+    g.add_color_stop_rgba(0.5, 0, 0, 0, 0)
+    g.add_color_stop_rgba(1, 0, 0, 0, 0.3)
+    ctx.rectangle(0, 0, W, H)
+    ctx.set_source(g)
+    ctx.fill()
+
+
+def fridge(ctx, t, open_p=1.0, lemon=True, cans=1.0, x=540, y=1000, s=1.0):
+    """Fridge stuffed with energy drinks (and one sad lemon). open_p swings the door."""
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.scale(s, s)
+    rrect(ctx, -330, -620, 660, 1240, 40, hexc("#eef2f6"), lw=10)
+    rrect(ctx, -300, -590, 600, 1180, 24, hexc("#cfe6f2"), lw=6)
+    # inner light
+    g = cairo.RadialGradient(0, -500, 20, 0, -300, 800)
+    g.add_color_stop_rgba(0, 1, 1, 0.9, 0.8 * open_p)
+    g.add_color_stop_rgba(1, 1, 1, 0.9, 0.0)
+    ctx.rectangle(-300, -590, 600, 1180)
+    ctx.set_source(g)
+    ctx.fill()
+    cols = ["#2dc653", "#3a7bd5", "#2dc653", "#e94f37"]
+    for r, sy in enumerate((-420, -150, 120, 390)):
+        rect(ctx, -300, sy + 60, 600, 14, hexc("#ffffff", 0.9), lw=4)
+        n = int(7 * cans + 0.999) if cans > 0 else 0
+        for i in range(n):
+            ctx.save()
+            ctx.translate(-250 + i * 82, sy + 70)
+            ctx.scale(1.4, 1.4)
+            prop_can(ctx, 0.0, cols[(i + r) % 4])
+            ctx.restore()
+    if lemon:
+        ellipse(ctx, 190, 520, 44, 34, 0.2)
+        fill_stroke(ctx, hexc("#f4e04a"), lw=6, shade=0.25)
+        ctx.new_path()  # sad face
+        ctx.arc(176, 512, 4, 0, 2 * math.pi)
+        ctx.arc(204, 512, 4, 0, 2 * math.pi)
+        ctx.set_source_rgb(*INK)
+        ctx.fill()
+        ctx.new_path()
+        ctx.arc(190, 540, 12, 1.2 * math.pi, 1.8 * math.pi)
+        ctx.set_line_width(3)
+        ctx.stroke()
+    # door swinging open (drawn as a skewed panel on the right)
+    if open_p < 1:
+        w = 640 * (1 - open_p)
+        rrect(ctx, -330, -620, max(20, w), 1240, 30, hexc("#f4f6f8"), lw=10)
+    else:
+        ctx.new_path()
+        ctx.move_to(330, -620)
+        ctx.line_to(430, -560)
+        ctx.line_to(430, 560)
+        ctx.line_to(330, 620)
+        ctx.close_path()
+        fill_stroke(ctx, hexc("#dfe4ea"), lw=8)
+    ctx.restore()
+
+
+def sink_pour(ctx, t, p, x=540, y=1200):
+    """Can tipped over a sink, green stream pouring out."""
+    rrect(ctx, x - 340, y - 40, 680, 220, 50, hexc("#c8ccd4"), lw=9)
+    rrect(ctx, x - 300, y - 20, 600, 150, 40, hexc("#8a8e96"), lw=6)
+    ctx.arc(x, y + 60, 26, 0, 2 * math.pi)
+    fill_stroke(ctx, hexc("#3a3a40"), lw=5)
+    # tap
+    tube(ctx, x + 220, y - 40, x + 220, y - 260, 40, hexc("#c8ccd4"))
+    tube(ctx, x + 220, y - 260, x + 100, y - 260, 40, hexc("#c8ccd4"))
+    # tilted can pouring
+    ctx.save()
+    ctx.translate(x - 80, y - 360)
+    ctx.rotate(2.2 + 0.1 * math.sin(t * 8))
+    ctx.scale(3.0, 3.0)
+    prop_can(ctx, 0.0, "#2dc653")
+    ctx.restore()
+    for k in range(10):  # stream
+        yy = y - 300 + ((t * 900 + k * 40) % 360)
+        ctx.arc(x - 30 + math.sin(yy * 0.05) * 6, yy, 16, 0, 2 * math.pi)
+        ctx.set_source_rgba(0.35, 0.95, 0.35, 0.85)
+        ctx.fill()
+    ellipse(ctx, x, y + 60, 120 * p + 30, 30 * p + 10)
+    ctx.set_source_rgba(0.35, 0.95, 0.35, 0.7)
+    ctx.fill()
+
+
+def frying_pan(ctx, t, x=540, y=1150, s=1.0, done=1.0):
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.scale(s, s)
+    # stove
+    rect(ctx, -420, 40, 840, 90, hexc("#2a2a30"), lw=8)
+    for k in range(3):  # flames
+        fx = -120 + k * 120
+        ctx.new_path()
+        ctx.move_to(fx - 30, 40)
+        ctx.curve_to(fx - 30, 10 - 20 * math.sin(t * 20 + k), fx + 30, 10, fx + 30, 40)
+        ctx.set_source_rgba(0.3, 0.6, 1, 0.9)
+        ctx.fill()
+    tube(ctx, 300, -10, 560, -60, 50, hexc("#2a2a30"))
+    ellipse(ctx, 0, -10, 320, 90)
+    fill_stroke(ctx, hexc("#3a3a42"), lw=9)
+    ellipse(ctx, 0, -20, 280, 70)
+    ctx.set_source_rgba(*hexc("#55555e"))
+    ctx.fill()
+    for ex in (-90, 100):  # two eggs
+        ctx.new_path()
+        for i in range(12):
+            a = i * math.pi / 6
+            r = 95 + 12 * math.sin(i * 2.7)
+            (ctx.move_to if i == 0 else ctx.line_to)(ex + math.cos(a) * r, -20 + math.sin(a) * r * 0.42)
+        ctx.close_path()
+        fill_stroke(ctx, hexc("#ffffff"), lw=5)
+        ellipse(ctx, ex + 6, -26, 36, 24)
+        fill_stroke(ctx, mixc("#ffcf3a", "#ff9a1a", done), lw=5, shade=0.25)
+    for k in range(5):  # steam
+        ph = (t * 0.7 + k / 5) % 1
+        ctx.new_path()
+        sx = -160 + k * 80
+        for i in range(10):
+            yy = -60 - ph * 300 - i * 14
+            (ctx.move_to if i == 0 else ctx.line_to)(sx + math.sin(yy * 0.05 + k) * 14, yy)
+        ctx.set_source_rgba(1, 1, 1, 0.55 * (1 - ph))
+        ctx.set_line_width(10)
+        ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+        ctx.stroke()
+    ctx.restore()
+
+
+def shower(ctx, t, steam=1.0):
+    """Shower stall: tiles, curtain on a rail, falling water, rising steam."""
+    bathroom(ctx, t, light=0.6)
+    rect(ctx, 100, 220, 880, 16, hexc("#c8c8d0"), lw=5)
+    for k in range(9):  # curtain folds
+        x = 110 + k * 98
+        ctx.new_path()
+        ctx.move_to(x, 236)
+        ctx.curve_to(x + 30, 900, x - 20, 1300, x + 10, 1800)
+        ctx.line_to(x + 98, 1800)
+        ctx.curve_to(x + 78, 1300, x + 128, 900, x + 98, 236)
+        ctx.close_path()
+        fill_stroke(ctx, hexc("#7fd6c8" if k % 2 else "#5fc0b4"), lw=5)
+    for k in range(5):  # ducks print
+        ctx.arc(200 + k * 170, 900 + (k % 2) * 260, 26, 0, 2 * math.pi)
+        ctx.set_source_rgba(1, 0.85, 0.2, 0.8)
+        ctx.fill()
+
+
+def steam_fog(ctx, t, amount=1.0):
+    if amount <= 0:
+        return
+    for k in range(14):
+        x = (k * 173 + t * 40) % (W + 400) - 200
+        y = 300 + (k * 241) % 1300 - (t * 60) % 200
+        r = 220 + (k * 37) % 160
+        g = cairo.RadialGradient(x, y, 10, x, y, r)
+        g.add_color_stop_rgba(0, 1, 1, 1, 0.35 * amount)
+        g.add_color_stop_rgba(1, 1, 1, 1, 0)
+        ctx.arc(x, y, r, 0, 2 * math.pi)
+        ctx.set_source(g)
+        ctx.fill()
+
+
+def music_notes(ctx, t, x, y):
+    for k in range(3):
+        ph = (t * 0.9 + k / 3) % 1
+        nx = x + k * 70 + math.sin(t * 3 + k) * 20
+        ny = y - ph * 260
+        ctx.save()
+        ctx.translate(nx, ny)
+        ellipse(ctx, 0, 0, 20, 15, -0.4)
+        ctx.set_source_rgba(0.1, 0.1, 0.15, 1 - ph)
+        ctx.fill()
+        ctx.rectangle(14, -70, 7, 70)
+        ctx.fill()
+        ctx.restore()
+
+
+def timelapse(ctx, t, speed="8X"):
+    """Fast-forward overlay: >> 8X badge + REC-style frame corners."""
+    ctx.save()
+    ctx.translate(W - 230, 420)
+    for i in range(2):
+        ctx.new_path()
+        ctx.move_to(i * 50 - 40, -36)
+        ctx.line_to(i * 50, 0)
+        ctx.line_to(i * 50 - 40, 36)
+        ctx.close_path()
+        ctx.set_source_rgba(1, 1, 1, 1)
+        ctx.fill()
+    text(ctx, speed, 70, 0, 80, "#ffffff", stroke=12, font=HUD_FONT, anchor="l")
+    ctx.restore()
+    for cx, cy, sx, sy in ((60, 340, 1, 1), (W - 60, 340, -1, 1), (60, H - 260, 1, -1), (W - 60, H - 260, -1, -1)):
+        ctx.new_path()
+        ctx.move_to(cx, cy + 80 * sy)
+        ctx.line_to(cx, cy)
+        ctx.line_to(cx + 80 * sx, cy)
+        ctx.set_source_rgba(1, 1, 1, 0.9)
+        ctx.set_line_width(10)
+        ctx.stroke()
+
+
+def slam_hand(ctx, t, p, x=540, y=760):
+    """A big mitten hand slamming down from the top of frame (p 0..1 = down)."""
+    from .toon import _sk
+    yy = lerp(-200, y, clamp(p))
+    tube(ctx, x + 40, -300, x, yy - 60, 110, hexc("#d9a23a"))
+    ellipse(ctx, x, yy, 120, 95)
+    fill_stroke(ctx, _sk(), shade=0.25)

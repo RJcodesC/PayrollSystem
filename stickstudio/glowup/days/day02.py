@@ -11,97 +11,107 @@ from glowup.toon import draw_dex, draw_stink, hexc, clamp, lerp  # noqa: E402
 from glowup.rooms import bedroom, bedroom_fx, grain, rays, rrect, W, H  # noqa: E402
 from glowup.hud import (hud, day_stamp, caption, ab_cards, watermark, flash, text, ease, ease_out_back,  # noqa: E402
                         vhs, desaturate)
+from glowup.sets2 import (bathroom, mirror_frame, crime_tape, kitchen, fridge, sink_pour, frying_pan,  # noqa: E402
+                          steam_fog, music_notes, timelapse, slam_hand)
 from glowup.props import (alarm_clock, bed_scene, street_run, speed_lines, distance_bar, story_card,  # noqa: E402
                           draw_dog, hearts, dizzy)
 
 DAY = 2
 G = 0.03
-GLOW_START, GLOW_END = 3, 8
+GLOW_START, GLOW_END = 3, 9
 DAYS_LEFT = 29
 
 
 class Day:
     slug = "glowup_day02"
     voice = "en-US-BrianNeural"
-    rate = "+12%"
+    rate = "+16%"
     pitch = "+0Hz"
     tempo = 1.0
-    gap = 0.08
+    gap = 0.05
     lead_in = 0.0
     tail = 1.4
     music_gain = 0.22
-    bpm = 124
+    bpm = 128
     cap_words = 2
-    cuts = {2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15}
+    cuts = set(range(2, 22)) - {13}
 
     lines = [
         dict(text="You voted for the five A.M. run...", cap="You voted for the 5 AM run...", gap=0.0),  # 0
         dict(text="and it almost killed me.", gap=0.05),                                               # 1
-        dict(text="Let's rewind.", gap=0.25),                                                          # 2
-        dict(text="Four fifty nine A.M.", cap="4:59 AM.", gap=0.3),                                    # 3
-        dict(text="Alarm. Panic. Hoodie on.", gap=0.15),                                               # 4
-        dict(text="Goal: one kilometre. How hard can it be?", cap="Goal: 1 kilometre. How hard can it be?",
-             gap=0.15),                                                                                # 5
-        dict(text="A hundred metres in... I'm dying.", cap="100 metres in... I'm dying.", gap=0.2),    # 6
-        dict(text="Then I heard it.", gap=0.25),                                                       # 7
-        dict(text="A dog.", gap=0.5),                                                                  # 8
-        dict(text="I have never run that fast in my life.", gap=0.35),                                 # 9
-        dict(text="One kilometre.", cap="1 kilometre!", gap=0.2),                                      # 10
-        dict(text="Turns out... it just wanted to play.", gap=0.5),                                    # 11
-        dict(text="Glow up: eight percent. And a new best friend.",
-             cap="Glow up: 8 percent. And a new best friend.", gap=0.35),                              # 12
-        dict(text="But then Jess posted this.", gap=0.45),                                             # 13
-        dict(text="Ten K?!", cap="10K?!", gap=1.2),                                                    # 14
+        dict(text="Okay. From the start.", gap=0.2),                                                   # 2
+        dict(text="Four fifty nine.", cap="4:59.", gap=0.15),                                          # 3
+        dict(text="Snooze.", gap=0.1),                                                                 # 4
+        dict(text="No! You voted. Get up.", gap=0.15),                                                 # 5
+        dict(text="A hundred metres in... I'm dying.", cap="100 metres in... I'm dying.", gap=0.15),   # 6
+        dict(text="Then... a dog.", gap=0.15),                                                         # 7
+        dict(text="Fastest kilometre of my life.", gap=0.3),                                           # 8
+        dict(text="Turns out, it just wanted to play.", gap=0.15),                                     # 9
+        dict(text="Back home. First look in the mirror... in daylight.", gap=0.3),                     # 10
+        dict(text="I look like a crime scene.", gap=0.1),                                              # 11
+        dict(text="Then I opened the fridge.", gap=0.25),                                              # 12
+        dict(text="Forty cans. One lemon.", cap="40 cans. 1 lemon.", gap=0.1),                         # 13
+        dict(text="All of it. Gone.", gap=0.15),                                                       # 14
+        dict(text="First real breakfast in three years.", cap="First real breakfast in 3 years.",
+             gap=0.15),                                                                                # 15
+        dict(text="Then a shower. A long one.", gap=0.2),                                              # 16
+        dict(text="Room cleaned at eight times speed.", cap="Room: cleaned at 8x speed.", gap=0.15),   # 17
+        dict(text="Glow up: nine percent!", cap="Glow up: 9 percent!", gap=0.25),                      # 18
+        dict(text="And then Jess posted this.", gap=0.35),                                             # 19
+        dict(text="Ten K?!", cap="10K?!", gap=1.1),                                                    # 20
         dict(text="Tomorrow. A: no sugar for twenty four hours... or B: fix this face.",
-             cap="Tomorrow. A: no sugar for 24 hours... or B: fix this face.", gap=0.5),             # 15
-        dict(text="Comment A or B. Most votes wins.", gap=0.1),                                        # 16
+             cap="Tomorrow. A: no sugar for 24 hours... or B: fix this face.", gap=0.4),             # 21
+        dict(text="Comment A or B!", gap=0.1),                                                         # 22
     ]
 
     colors = {"VOTED": "#ffd23f", "5": "#ff9a3c", "AM": "#ff9a3c", "RUN...": "#ff9a3c", "KILLED": "#ff4b4b",
-              "ME.": "#ff4b4b", "REWIND.": "#c08aff", "4:59": "#ff4b4b", "AM.": "#ff4b4b", "PANIC.": "#ff4b4b",
-              "1": "#ffd23f", "KILOMETRE.": "#ffd23f", "KILOMETRE!": "#3ee07a", "100": "#ffd23f",
-              "DYING.": "#ff4b4b", "HEARD": "#ff4b4b", "IT.": "#ff4b4b", "DOG.": "#ff4b4b", "FAST": "#ffd23f",
-              "NEVER": "#ff9a3c", "PLAY.": "#ff7ab0", "8": "#3ee07a", "PERCENT.": "#3ee07a", "BEST": "#ff7ab0",
-              "FRIEND.": "#ff7ab0", "JESS": "#ff4b8a", "10K?!": "#ff4b4b", "A:": "#5aa0ff", "B:": "#ff9a3c",
-              "A": "#5aa0ff", "B": "#ff9a3c", "SUGAR": "#5aa0ff", "24": "#5aa0ff", "FACE.": "#ff9a3c",
-              "VOTES": "#3ee07a", "WANTED": "#ff7ab0"}
+              "ME.": "#ff4b4b", "START.": "#c08aff", "4:59.": "#ff4b4b", "SNOOZE.": "#5aa0ff", "UP.": "#ff4b4b",
+              "100": "#ffd23f", "DYING.": "#ff4b4b", "DOG.": "#ff4b4b", "FASTEST": "#ffd23f", "KILOMETRE": "#ffd23f",
+              "PLAY.": "#ff7ab0", "MIRROR...": "#5aa0ff", "DAYLIGHT.": "#ffd23f", "CRIME": "#ff4b4b",
+              "SCENE.": "#ff4b4b", "FRIDGE.": "#5aa0ff", "40": "#3ee07a", "CANS.": "#3ee07a", "1": "#ffd23f",
+              "LEMON.": "#ffd23f", "GONE.": "#ff4b4b", "BREAKFAST": "#ffd23f", "3": "#ffd23f", "YEARS.": "#ffd23f",
+              "SHOWER.": "#5aa0ff", "LONG": "#5aa0ff", "8X": "#3ee07a", "SPEED.": "#3ee07a", "9": "#3ee07a",
+              "PERCENT!": "#3ee07a", "JESS": "#ff4b8a", "10K?!": "#ff4b4b", "A:": "#5aa0ff", "B:": "#ff9a3c",
+              "A": "#5aa0ff", "B!": "#ff9a3c", "SUGAR": "#5aa0ff", "24": "#5aa0ff", "FACE.": "#ff9a3c"}
 
     # ---------------------------------------------------------------- timing helpers
     def _ab(self, tl):
-        a, b = tl.s(15), tl.e(15)
+        a, b = tl.s(21), tl.e(21)
         return a + (b - a) * 0.12, a + (b - a) * 0.62
 
     def _ring(self, tl):
-        return tl.s(3) + (tl.e(3) - tl.s(3)) * 0.85
+        return tl.e(3) - 0.15
 
     def metres(self, t, tl):
         s, e = tl.s, tl.e
         if t < s(6):
             return 0
-        if t < s(9):
+        if t < s(8):
             return min(100, lerp(0, 100, (t - s(6)) / max(1e-6, e(6) - s(6))))
-        return min(1000, lerp(100, 1000, ease((t - s(9)) / max(1e-6, e(9) + 0.35 - s(9)))))
+        return min(1000, lerp(100, 1000, ease((t - s(8)) / max(1e-6, e(8) + 0.25 - s(8)))))
 
     # ---------------------------------------------------------------- sound
     def sfx(self, tl):
         s, e = tl.s, tl.e
+        r = self._ring(tl)
         ev = [(0.0, "bark", 1.0), (0.05, "whooshbig", 0.7), (0.1, "stamp", 0.8), (0.0, "pant", 0.6),
-              (0.6, "bark", 0.9), (1.3, "bark", 0.9),
-              (s(1), "scratch", 0.9), (s(1) + 0.02, "hit", 0.7),
-              (s(2) - 0.05, "rewind", 0.8),
-              (s(3), "tick", 0.6), (s(3) + 0.45, "tick", 0.6), (self._ring(tl), "buzz", 1.0),
-              (self._ring(tl) + 0.45, "buzz", 1.0),
-              (s(4), "boing", 0.6), (s(4) + 0.5, "pop", 0.6), (s(4) + 0.95, "zip", 0.7),
-              (s(5), "whistle", 0.5), (s(6), "pant", 0.7), (s(6) + 0.3, "gasp", 0.5),
-              (s(7) - 0.1, "growl", 0.9), (s(8), "bark", 1.0), (s(8) + 0.45, "bark", 1.0), (s(8), "dun", 0.7),
-              (s(9) - 0.1, "whooshbig", 0.9), (s(9), "pant", 0.8), (s(9) + 0.3, "bark", 0.8), (s(9) + 1.2, "bark", 0.8),
-              (s(10), "hit", 0.8), (s(10) + 0.05, "ding", 0.9), (s(10) + 0.3, "chaching", 0.6),
-              (s(11) + 0.7, "pop", 0.6), (s(11) + 1.0, "boing", 0.5), (e(12) - 0.4, "ding", 0.7),
-              (s(13), "buzz", 0.6), (s(14), "dun", 0.9), (s(15) - 0.1, "whooshbig", 0.7)]
-        for k in range(int((e(9) - s(9)) * 7)):
-            ev.append((s(9) + k / 7, "step", 0.35))
+              (0.7, "bark", 0.9), (s(1), "scratch", 0.9), (s(1) + 0.02, "hit", 0.7), (s(2) - 0.05, "rewind", 0.8),
+              (s(3), "tick", 0.6), (r, "buzz", 1.0), (s(4) + 0.15, "hit", 0.5), (s(4) + 0.15, "boing", 0.7),
+              (s(5), "buzz", 1.0), (s(5) + 0.4, "buzz", 1.0), (s(6), "pant", 0.7), (s(7) - 0.1, "growl", 0.9),
+              (s(7) + 0.4, "bark", 1.0), (s(7) + 0.85, "bark", 1.0), (s(8) - 0.1, "whooshbig", 0.9),
+              (s(8), "pant", 0.8), (s(8) + 0.4, "bark", 0.8), (s(9), "ding", 0.8), (s(9) + 0.6, "boing", 0.5),
+              (s(10) + 0.2, "creak", 0.5), (s(11), "dun", 0.9), (s(11) + 0.3, "stamp", 0.8), (s(11) + 0.5, "stamp", 0.8),
+              (s(12), "creak", 0.7), (s(12) + 0.4, "reveal", 0.5), (s(13), "pop", 0.8), (s(13) + 0.6, "pop", 0.8),
+              (s(13) + 0.9, "crickets", 0.5), (s(14), "glass", 0.4), (s(14) + 0.2, "zip", 0.6),
+              (s(15), "ding", 0.6), (s(16), "waves", 0.5), (s(17), "rewind", 0.5),
+              (e(18) - 0.6, "ding", 0.9), (e(18) - 0.3, "chaching", 0.6), (s(19), "buzz", 0.6), (s(20), "dun", 0.9),
+              (s(21) - 0.1, "whooshbig", 0.7)]
+        for k in range(int((e(8) - s(8)) * 7)):
+            ev.append((s(8) + k / 7, "step", 0.35))
+        for k in range(int((e(17) - s(17)) * 6)):
+            ev.append((s(17) + k / 6, "clink", 0.35))
         a_t, b_t = self._ab(tl)
-        ev += [(a_t, "pop", 0.9), (b_t, "pop", 0.9), (s(16), "stamp", 0.8)]
+        ev += [(a_t, "pop", 0.9), (b_t, "pop", 0.9), (s(22), "stamp", 0.8)]
         return ev
 
     # ---------------------------------------------------------------- shots
@@ -132,6 +142,8 @@ class Day:
         glow = GLOW_START
         hud_alpha = 1.0
         cap_y = 1450
+        g_now = G if L < 16 else 0.07
+        stink = 1.0 if L < 16 else 0.25
         base = dict(face="tired", mouth=mouth)
 
         def cam(z, fx, fy, sh=0.0):
@@ -141,20 +153,39 @@ class Day:
             ctx.scale(z, z)
             ctx.translate(-fx, -fy)
 
-        def run_pose(freq, lift, arm, face, red=0.0, lean=0.0, mouth_=None):
+        def run_pose(freq, lift, arm, face, red=0.0, lean=0.0):
             sn = math.sin(t * freq)
             return dict(base, face=face, red=red, l_leg=max(0, sn) * lift, r_leg=max(0, -sn) * lift,
                         l_up=22 + arm * sn, l_lo=-45, r_up=22 - arm * sn, r_lo=-45, bob=-abs(sn) * 26 * lift,
-                        lean=lean, breathe=False, mouth=mouth if mouth_ is None else mouth_)
+                        lean=lean, breathe=False)
+
+        def lying(x, y, face="tired", blink=1.0, look=(0, 0)):
+            ctx.save()
+            ctx.translate(x, y)
+            ctx.rotate(-math.pi / 2)
+            draw_dex(ctx, 0, 430, 0.8, g_now, dict(base, face=face, blink=blink, look=look, mouth=0.5, shadow=False,
+                                                   breathe=False, l_up=60, r_up=60, l_lo=0, r_lo=0, red=0.7), t)
+            ctx.restore()
+
+        def badge(label, y, col, k, size=110, w=720):
+            ctx.save()
+            ctx.translate(W / 2, y)
+            ctx.rotate(-0.06)
+            ctx.scale(k, k)
+            rrect(ctx, -w / 2, -85, w, 170, 22, hexc(col), lw=9)
+            text(ctx, label, 0, 0, size, "#ffffff", stroke=0, font="Anton")
+            ctx.restore()
+
+        def pop_in(L_, d=0.25, off=0.05):
+            return ease_out_back(clamp((t - s(L_) + off) / d))
 
         ctx.save()
-        if L == 0:
-            # COLD OPEN — the climax first
+        if L == 0:      # COLD OPEN — the climax first
             self.chase(ctx, t, lerp(640, 870, clamp(t / 2.5)), sh=5)
             ctx.restore()
             day_stamp(ctx, DAY, clamp(0.6 + t / 0.4), y=560)
             cap_y = 820
-        elif L == 1:
+        elif L in (1, 2):  # freeze -> tape rewind (no reversed motion)
             tf = s(1)
             self.chase(ctx, tf, lerp(640, 870, clamp(tf / 2.5)))
             ctx.restore()
@@ -162,171 +193,209 @@ class Day:
             ctx.rectangle(0, 0, W, H)
             ctx.set_source_rgba(0.6, 0.0, 0.0, 0.18)
             ctx.fill()
-            flash(ctx, 0.7 * (1 - (t - s(1)) / 0.12))
-            k = ease_out_back(clamp((t - s(1) - 0.15) / 0.25))
-            ctx.save()
-            ctx.translate(W / 2, 600)
-            ctx.rotate(-0.07)
-            ctx.scale(k, k)
-            rrect(ctx, -330, -90, 660, 180, 20, hexc("#e8312f"), lw=9)
-            text(ctx, "ALMOST DIED", 0, 0, 110, "#ffffff", stroke=0, font="Anton")
-            ctx.restore()
-            cap_y = 1450
-        elif L == 2:
-            tr = s(1) - (t - s(2)) * 4
-            self.chase(ctx, tr, lerp(640, 870, clamp(tr / 2.5)) * (1 - p(2, t)))
-            ctx.restore()
-            vhs(ctx, t, 1.0)
-            cap_y = 1450
-        elif L == 3:
+            if L == 1:
+                flash(ctx, 0.7 * (1 - (t - s(1)) / 0.12))
+                badge("ALMOST DIED", 600, "#e8312f", ease_out_back(clamp((t - s(1) - 0.15) / 0.25)))
+            else:
+                vhs(ctx, t, 1.0)
+        elif L in (3, 4, 5):
             r = self._ring(tl)
-            ring = 1.0 if t >= r else 0.0
-            cam(lerp(1.0, 1.15, ease(p(3, t))), 540, 930, 6 * ring)
-            bedroom(ctx, t)
-            ctx.rectangle(0, 0, W, H)
-            ctx.set_source_rgba(0.02, 0.02, 0.06, 0.55)
-            ctx.fill()
-            alarm_clock(ctx, t, 540, 900, 1.25, "5:00" if t >= r else "4:59", ring)
-            ctx.restore()
-            if t >= r:
-                flash(ctx, 0.4 * (1 - (t - r) / 0.12))
-        elif L == 4:
-            pp = p(4, t)
-            if pp < 0.38:   # ALARM — shocked awake
-                cam(1.3, 600, 1060, 8)
+            if L == 3 or (L == 4 and t < s(4) + 0.35):
+                ring = 1.0 if t >= r else 0.0
+                slam = clamp((t - s(4)) / 0.15) if L == 4 else 0.0
+                cam(lerp(1.0, 1.15, ease(clamp((t - s(3)) / 1.0))), 540, 930, 6 * ring + 14 * slam)
                 bedroom(ctx, t)
-                bed_scene(ctx, t, G, dict(base, face="shock", look=(0, -0.6)))
-                alarm_clock(ctx, t, 880, 900, 0.35, "5:00", 1.0)
+                ctx.rectangle(0, 0, W, H)
+                ctx.set_source_rgba(0.02, 0.02, 0.06, 0.55)
+                ctx.fill()
+                ctx.save()
+                ctx.translate(540, 1080)
+                ctx.scale(1, 1 - 0.35 * slam)
+                ctx.translate(-540, -1080)
+                alarm_clock(ctx, t, 540, 900, 1.25, "5:00" if t >= r else "4:59", ring * (1 - slam))
+                ctx.restore()
+                if L == 4:
+                    slam_hand(ctx, t, slam, 540, 700 + 120 * slam)
+                ctx.restore()
+            elif L == 4:   # snoozing: back asleep for a beat
+                cam(1.3, 600, 1060)
+                bedroom(ctx, t)
+                bed_scene(ctx, t, g_now, dict(base, face="tired", blink=1.0))
                 bedroom_fx(ctx, t)
-            elif pp < 0.7:  # PANIC — flailing
-                cam(1.25, 540, 1000, 4)
+                ctx.restore()
+                text(ctx, "Z", 380 + 30 * math.sin(t * 3), 820 - (t * 120) % 200, 120, "#ffffff", stroke=18)
+            else:          # "No! You voted. Get up." — ring again, he's up and mad
+                cam(1.25, 540, 1000, 6)
                 bedroom(ctx, t)
                 fl = math.sin(t * 25)
-                draw_dex(ctx, 540, 1560, 1.0, G, dict(base, face="scared", l_up=120 + 40 * fl, l_lo=-60,
-                                                      r_up=120 - 40 * fl, r_lo=-60, bob=-abs(fl) * 30), t)
+                draw_dex(ctx, 540, 1560, 1.0, g_now, dict(base, face="angry", l_up=60 + 30 * fl, l_lo=-80,
+                                                          r_up=60 - 30 * fl, r_lo=-80, bob=-abs(fl) * 20), t)
+                alarm_clock(ctx, t, 860, 1000, 0.35, "5:00", 1.0)
+                draw_stink(ctx, 540, 900, 1.0, t, amount=0.8)
                 bedroom_fx(ctx, t)
-            else:           # HOODIE ON — zip and ready
-                cam(1.4, 540, 940)
-                bedroom(ctx, t)
-                draw_dex(ctx, 540, 1560, 1.0, G, dict(base, face="determined", l_up=30, l_lo=-100, r_up=30,
-                                                      r_lo=-100), t)
-                draw_stink(ctx, 540, 900, 1.0, t, amount=0.7)
-                bedroom_fx(ctx, t)
-            ctx.restore()
-        elif L == 5:
-            cam(lerp(1.0, 1.2, ease(p(5, t))), 540, 1250)
-            street_run(ctx, t, dawn=0.0, travel=0)
-            stretch = math.sin(t * 3)
-            draw_dex(ctx, 540, 1700, 0.95, G, dict(base, face="smug" if mouth < 0.1 else "happy", l_up=150 + 10 * stretch,
-                                                   l_lo=-150, r_up=150 - 10 * stretch, r_lo=-150, lean=0.08 * stretch),
-                     t)
-            draw_stink(ctx, 540, 1700 - 640 * 0.95, 0.95, t, amount=0.7, flies=2)
-            ctx.restore()
-            distance_bar(ctx, 0)
-            cap_y = 760
+                ctx.restore()
         elif L == 6:
-            cam(1.45, 540, 1150, 2)
-            street_run(ctx, t, dawn=0.05, travel=self.metres(t, tl) / 25)
-            draw_dex(ctx, 540, 1700, 0.95, G, run_pose(9, 0.6, 28, "sad", red=0.7), t)
+            cam(1.35, 540, 1150, 2)
+            m = self.metres(t, tl)
+            street_run(ctx, t, dawn=0.05, travel=t * 3)
+            speed_lines(ctx, t, 0.5)
+            draw_dex(ctx, 540, 1700, 0.95, g_now, run_pose(10, 0.65, 30, "sad", red=0.7), t)
             for i in range(4):
                 yy = 1050 + ((t * 420 + i * 90) % 220)
                 ctx.arc(420 + i * 80, yy, 9, 0, 2 * math.pi)
                 ctx.set_source_rgba(0.55, 0.8, 1.0, 0.9)
                 ctx.fill()
             ctx.restore()
-            distance_bar(ctx, self.metres(t, tl))
+            distance_bar(ctx, m)
             cap_y = 760
         elif L == 7:
-            # silence: he stops and looks back over his shoulder
-            k = ease(clamp((t - s(7)) / 0.6))
-            cam(lerp(1.45, 1.8, k), 540, 1030)
-            street_run(ctx, t, dawn=0.05, travel=100 / 25)
-            draw_dex(ctx, 540, 1700, 0.95, G, dict(base, face="scared", look=(-1, -0.2), red=0.6, breathe=False), t)
-            ctx.restore()
-            ctx.rectangle(0, 0, W, H)
-            ctx.set_source_rgba(0, 0, 0, 0.35 * k)
-            ctx.fill()
-            distance_bar(ctx, 100)
-            cap_y = 1500
+            pp = p(7, t)
+            if pp < 0.45:  # stops, looks back
+                k = ease(clamp((t - s(7)) / 0.4))
+                cam(lerp(1.45, 1.8, k), 540, 1030)
+                street_run(ctx, t, dawn=0.05, travel=s(7) * 3)
+                draw_dex(ctx, 540, 1700, 0.95, g_now, dict(base, face="scared", look=(-1, -0.2), red=0.6,
+                                                           breathe=False), t)
+                ctx.restore()
+                ctx.rectangle(0, 0, W, H)
+                ctx.set_source_rgba(0, 0, 0, 0.35 * k)
+                ctx.fill()
+                cap_y = 1500
+            else:          # the dog
+                k = ease_out_back(clamp((pp - 0.45) / 0.15))
+                rays(ctx, t, c1="#3a0a0a", c2="#6a1414")
+                ctx.restore()
+                ctx.save()
+                ctx.translate(math.sin(t * 70) * 8, 0)
+                draw_dog(ctx, 540, 2050 + (1 - k) * 300, 2.3, t, "angry")
+                ctx.restore()
+                cap_y = 520
         elif L == 8:
-            k = ease_out_back(clamp((t - s(8) + 0.05) / 0.25))
-            rays(ctx, t, c1="#3a0a0a", c2="#6a1414")
-            ctx.restore()
-            sh = 10 * max(0, 1 - (t - s(8)) / 0.5)
-            ctx.save()
-            ctx.translate(math.sin(t * 70) * sh, 0)
-            draw_dog(ctx, 540, 2050 + (1 - k) * 300, 2.3, t, "angry")
-            ctx.restore()
-            cap_y = 520
-        elif L == 9:
-            self.chase(ctx, t, self.metres(t, tl), dog_dist=0.25 * p(9, t), sh=6)
+            self.chase(ctx, t, self.metres(t, tl), dog_dist=0.25 * p(8, t), sh=6)
             ctx.restore()
             cap_y = 760
-        elif L == 10:
-            k = ease_out_back(clamp((t - s(10) + 0.05) / 0.25))
-            street_run(ctx, t, dawn=0.35, travel=1000 / 25)
-            ctx.save()
-            ctx.translate(560, 1720)
-            ctx.rotate(-math.pi / 2)
-            draw_dex(ctx, 0, 430, 0.8, G, dict(base, face="tired", blink=1.0, mouth=0.5, shadow=False, breathe=False,
-                                               l_up=60, r_up=60, l_lo=0, r_lo=0, red=0.8), t)
-            ctx.restore()
-            dizzy(ctx, t, 300, 1690, 0.6)
-            ctx.restore()
-            distance_bar(ctx, 1000)
-            ctx.save()
-            ctx.translate(W / 2, 700)
-            ctx.rotate(-0.06)
-            ctx.scale(k, k)
-            rrect(ctx, -360, -90, 720, 180, 22, hexc("#1fa85a"), lw=9)
-            text(ctx, "1 KM DONE", 0, 0, 120, "#ffffff", stroke=0, font="Anton")
-            ctx.restore()
-            cap_y = 1180
-        elif L == 11:
-            cam(1.25, 560, 1500)
-            street_run(ctx, t, dawn=0.5, travel=1000 / 25)
-            ctx.save()
-            ctx.translate(560, 1720)
-            ctx.rotate(-math.pi / 2)
-            draw_dex(ctx, 0, 430, 0.8, G, dict(base, face="tired", blink=0.0, look=(0.4, -1), shadow=False,
-                                               breathe=False, l_up=60, r_up=60, l_lo=0, r_lo=0, red=0.5), t)
-            ctx.restore()
+        elif L == 9:
+            cam(1.2, 560, 1500)
+            street_run(ctx, t, dawn=0.5, travel=s(9) * 3)
+            lying(560, 1720, blink=0.0, look=(0.4, -1))
             draw_dog(ctx, 760, 1560, 0.62, t, "happy")
             hearts(ctx, t, 760, 1200, 5, 0.8)
             ctx.restore()
             distance_bar(ctx, 1000)
-            cap_y = 900
-        elif L == 12:
-            street_run(ctx, t, dawn=lerp(0.6, 1.0, p(12, t)), travel=1000 / 25)
+            badge("1 KM DONE", 620, "#1fa85a", pop_in(9))
+            cap_y = 1000
+        elif L in (10, 11):  # mirror POV in harsh daylight
+            if L == 10:
+                z = lerp(1.0, 1.25, ease(p(10, t)))
+                face = "tired" if p(10, t) < 0.7 else "shock"
+            else:
+                z = lerp(1.6, 1.9, ease(p(11, t)))
+                face = "shock"
+            cam(z, 540, 1000 if L == 10 else 930, 0 if L == 10 else 4)
+            bathroom(ctx, t)
+            draw_dex(ctx, 540, 1640, 1.0, g_now, dict(base, face=face, look=(0, 0)), t)
+            draw_stink(ctx, 540, 980, 1.0, t, amount=stink)
             ctx.restore()
-            draw_dex(ctx, 450, 1700, 0.92, G, dict(base, face="happy" if mouth < 0.1 else "determined", r_up=150,
-                                                   r_lo=-160), t)
-            draw_dog(ctx, 820, 1720, 0.55, t, "happy")
-            pay = s(12) + (e(12) - s(12)) * 0.35
+            mirror_frame(ctx, t)
+            if L == 11:
+                crime_tape(ctx, t, clamp((t - s(11) - 0.2) / 0.7))
+                cap_y = 1500
+        elif L in (12, 13):
+            kitchen(ctx, t)
+            op = ease(clamp((t - s(12) - 0.3) / 0.5)) if L == 12 else 1.0
+            fridge(ctx, t, open_p=op, x=600, y=1060, s=1.0)
+            ctx.restore()
+            draw_dex(ctx, 170, 1900, 0.75, g_now, dict(base, face="shock" if L == 13 else "tired"), t)
+            if L == 13:
+                pp = p(13, t)
+                from glowup.hud import tag
+                tag(ctx, "40 CANS", 300, 360, 420, 640, clamp(pp / 0.2), "#3ee07a", size=60)
+                tag(ctx, "1 LEMON", 860, 1760, 790, 1600, clamp((pp - 0.45) / 0.2), "#ffd23f", size=60)
+            cap_y = 1450
+        elif L == 14:
+            kitchen(ctx, t)
+            sink_pour(ctx, t, p(14, t), y=1200)
+            ctx.restore()
+            badge("GOODBYE", 520, "#e8312f", pop_in(14, off=-0.3), size=100, w=560)
+            cap_y = 1620
+        elif L == 15:
+            cam(1.05, 540, 1000)
+            kitchen(ctx, t)
+            frying_pan(ctx, t, 540, 1180, 1.0, done=p(15, t))
+            ctx.restore()
+            draw_dex(ctx, 860, 1980, 0.7, g_now, dict(base, face="happy" if mouth < 0.1 else "determined",
+                                                      l_up=150, l_lo=-160), t)
+            cap_y = 640
+        elif L == 16:
+            cam(1.0, 540, 960)
+            bathroom(ctx, t, light=0.5)
+            draw_dex(ctx, 540, 2200, 1.6, 0.05, dict(base, face="happy" if mouth < 0.1 else "smug", breathe=False), t)
+            for k in range(26):  # water streaks
+                x = (k * 83) % W
+                y = (t * 1400 + k * 211) % (H + 200) - 200
+                ctx.new_path()
+                ctx.move_to(x, y)
+                ctx.line_to(x - 10, y + 120)
+                ctx.set_source_rgba(0.7, 0.9, 1, 0.55)
+                ctx.set_line_width(6)
+                ctx.stroke()
+            draw_stink(ctx, 540, 1150, 1.6, t, amount=max(0, 1 - p(16, t) * 1.5), flies=0)
+            steam_fog(ctx, t, 0.6 + 0.4 * p(16, t))
+            music_notes(ctx, t, 760, 900)
+            ctx.restore()
+            from glowup.hud import tag
+            tag(ctx, "STINK -75%", 300, 520, 420, 820, clamp((p(16, t) - 0.35) / 0.2), "#3ee07a", size=60)
+            cap_y = 1500
+        elif L == 17:
+            pp = p(17, t)
+            mess = lerp(1.0, 0.3, pp)
+            from glowup.rooms import FLOOR_CANS
+            bedroom(ctx, t, mess=mess, cans_left=int(len(FLOOR_CANS) * (1 - pp)), day_light=0.4 * pp)
+            for k in range(3):  # zipping Dex with ghost copies
+                tt = t - k * 0.04
+                x = 540 + 330 * math.sin(tt * 11)
+                ctx.push_group()
+                draw_dex(ctx, x, 1560, 0.95, g_now, dict(base, face="determined", l_up=90 + 40 * math.sin(tt * 20),
+                                                         r_up=90 - 40 * math.sin(tt * 20), l_lo=-30, r_lo=-30,
+                                                         breathe=False), tt)
+                ctx.pop_group_to_source()
+                ctx.paint_with_alpha(1.0 if k == 0 else 0.35 / k)
+            bedroom_fx(ctx, t, mess=mess, day_light=0.4 * pp)
+            ctx.restore()
+            timelapse(ctx, t)
+            cap_y = 1450
+        elif L == 18:
+            cam(1.1, 540, 1000)
+            bedroom(ctx, t, mess=0.3, cans_left=0, day_light=0.5)
+            draw_dex(ctx, 540, 1560, 1.0, g_now, dict(base, face="happy" if mouth < 0.1 else "determined", r_up=150,
+                                                      r_lo=-160), t)
+            draw_stink(ctx, 540, 900, 1.0, t, amount=stink, flies=1)
+            bedroom_fx(ctx, t, mess=0.3, day_light=0.5)
+            ctx.restore()
+            pay = s(18) + (e(18) - s(18)) * 0.4
             glow = GLOW_START + (GLOW_END - GLOW_START) * ease(clamp((t - pay) / 0.6))
             if t > pay:
                 kk = ease_out_back(clamp((t - pay) / 0.3))
                 ctx.save()
                 ctx.translate(800, 560)
                 ctx.scale(kk, kk)
-                text(ctx, "+5%", 0, 0, 150, "#3ee07a", stroke=24)
+                text(ctx, "+6%", 0, 0, 150, "#3ee07a", stroke=24)
                 ctx.restore()
-            cap_y = 820
-        elif L == 13:
+        elif L == 19:
             glow = GLOW_END
-            street_run(ctx, t, dawn=1.0, travel=1000 / 25)
+            bedroom(ctx, t, mess=0.3, cans_left=0, day_light=0.5)
             ctx.rectangle(0, 0, W, H)
             ctx.set_source_rgba(0.05, 0.03, 0.1, 0.7)
             ctx.fill()
             ctx.restore()
-            story_card(ctx, t, clamp((t - s(13) + 0.1) / 0.3), ["morning 10K w/ babe", "easy pace lol <3"])
+            story_card(ctx, t, clamp((t - s(19) + 0.1) / 0.3), ["morning 10K w/ babe", "easy pace lol <3"])
             cap_y = 1730
-        elif L == 14:
+        elif L == 20:
             glow = GLOW_END
-            k = ease_out_back(clamp((t - s(14) + 0.05) / 0.25))
             rays(ctx, t, c1="#5a0f1a", c2="#8a1f2a")
             ctx.restore()
-            draw_dex(ctx, 540, 2250, 1.85, G, dict(base, face="shock", red=0.5), t)
+            draw_dex(ctx, 540, 2250, 1.85, g_now, dict(base, face="shock", red=0.5), t)
+            k = pop_in(20)
             ctx.save()
             ctx.translate(W / 2, 560)
             ctx.rotate(-0.06)
@@ -338,7 +407,7 @@ class Day:
             glow = GLOW_END
             rays(ctx, t, cy=H * 0.45)
             ctx.restore()
-            k = ease_out_back(clamp((t - s(15) + 0.05) / 0.3))
+            k = pop_in(21, d=0.3)
             ctx.save()
             ctx.translate(W / 2, 330)
             ctx.scale(k, k)
@@ -348,11 +417,11 @@ class Day:
             a_t, b_t = self._ab(tl)
             ab_cards(ctx, t, clamp((t - a_t) / 0.3), clamp((t - b_t) / 0.3), a=("NO SUGAR", "24 HOURS", "nosugar"),
                      b=("FIX THIS", "FACE", "skincare"), y=830)
-            draw_dex(ctx, 450, 1830, 0.42, G, dict(base, face="determined" if L == 15 else "smug", l_up=95,
-                                                   l_lo=-125, r_up=95, r_lo=-125), t)
+            draw_dex(ctx, 450, 1830, 0.42, g_now, dict(base, face="determined" if L == 21 else "smug", l_up=95,
+                                                       l_lo=-125, r_up=95, r_lo=-125), t)
             draw_dog(ctx, 680, 1830, 0.3, t, "happy")
-            if L == 16:
-                kb = ease_out_back(clamp((t - s(16)) / 0.3))
+            if L == 22:
+                kb = pop_in(22, d=0.3, off=0)
                 ctx.save()
                 ctx.translate(W / 2, 1250)
                 ctx.rotate(-0.04)
@@ -360,7 +429,7 @@ class Day:
                 rrect(ctx, -400, -70, 800, 140, 26, hexc("#e8312f"), lw=8)
                 text(ctx, "COMMENT A OR B", 0, 4, 84, "#ffffff", stroke=0, font="Anton")
                 ctx.restore()
-            hud_alpha = 1 - clamp((t - s(15) + 0.05) / 0.2)
+            hud_alpha = 1 - clamp((t - s(21) + 0.05) / 0.2)
             cap_y = 1410
 
         grain(ctx, t)
@@ -380,7 +449,7 @@ if __name__ == "__main__":
         ensure_fonts()
         tl = Timeline(EPISODE)
         times = [0.0] + [tl.s(i) + (tl.e(i) - tl.s(i)) * 0.6 for i in range(len(EPISODE.lines))]
-        times += [tl.s(4) + (tl.e(4) - tl.s(4)) * 0.2, tl.s(4) + (tl.e(4) - tl.s(4)) * 0.85]
+        times += [tl.s(7) + (tl.e(7) - tl.s(7)) * 0.2, tl.s(4) + 0.1]
         print(build(EPISODE, out, preview=times))
     else:
         build(EPISODE, out)

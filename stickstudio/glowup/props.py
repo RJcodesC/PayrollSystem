@@ -141,7 +141,7 @@ def street_run(ctx, t, speed=1.0, dawn=0.0, travel=None):
 
     # centre dashes moving toward camera
     for k in range(10):
-        z = ((k / 10) + trav * 0.05) % 1.0
+        z = ((k / 10) - trav * 0.05) % 1.0
         z2 = min(1.0, z + 0.03)
         y1, y2 = proj(z ** 2), proj(z2 ** 2)
         w1, w2 = 4 + 40 * z ** 2, 4 + 40 * z2 ** 2
@@ -156,7 +156,7 @@ def street_run(ctx, t, speed=1.0, dawn=0.0, travel=None):
     # lamp posts both sides, streaming out
     items = []
     for k in range(6):
-        z = ((k / 6) + trav * 0.05) % 1.0
+        z = ((k / 6) - trav * 0.05) % 1.0
         for side in (-1, 1):
             items.append((z, side, k))
     items.sort()
@@ -187,7 +187,7 @@ def speed_lines(ctx, t, amount=1.0):
         return
     for k in range(16):
         a = k * 2 * math.pi / 16 + 0.2
-        r0 = 620 + ((t * 2400 + k * 137) % 500)
+        r0 = 1120 - ((t * 2400 + k * 137) % 500)
         ctx.new_path()
         ctx.move_to(W / 2 + math.cos(a) * r0, H * 0.5 + math.sin(a) * r0)
         ctx.line_to(W / 2 + math.cos(a) * (r0 + 220), H * 0.5 + math.sin(a) * (r0 + 220))
