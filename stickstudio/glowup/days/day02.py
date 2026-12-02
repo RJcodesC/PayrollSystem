@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(HERE)))
 from glowup.toon import draw_dex, draw_stink, hexc, clamp, lerp  # noqa: E402
 from glowup.rooms import bedroom, bedroom_fx, grain, rays, rrect, W, H  # noqa: E402
 from glowup.hud import (hud, day_stamp, caption, ab_cards, watermark, flash, text, ease, ease_out_back,  # noqa: E402
-                        vhs, desaturate)
+                        vhs, desaturate, hook_header)
 from glowup.sets2 import (bathroom, mirror_frame, crime_tape, kitchen, fridge, sink_pour, frying_pan,  # noqa: E402
                           steam_fog, music_notes, timelapse, slam_hand)
 from glowup.props import (alarm_clock, bed_scene, street_run, speed_lines, distance_bar, story_card,  # noqa: E402
@@ -39,7 +39,8 @@ class Day:
     lines = [
         dict(text="You voted for the five A.M. run...", cap="You voted for the 5 AM run...", gap=0.0),  # 0
         dict(text="and it almost killed me.", gap=0.05),                                               # 1
-        dict(text="Okay. From the start.", gap=0.2),                                                   # 2
+        dict(text="Twenty nine days till her wedding. From the start.",
+             cap="29 days till her wedding. From the start.", gap=0.2),                                                   # 2
         dict(text="Four fifty nine.", cap="4:59.", gap=0.15),                                          # 3
         dict(text="Snooze.", gap=0.1),                                                                 # 4
         dict(text="No! You voted. Get up.", gap=0.15),                                                 # 5
@@ -65,7 +66,7 @@ class Day:
     ]
 
     colors = {"VOTED": "#ffd23f", "5": "#ff9a3c", "AM": "#ff9a3c", "RUN...": "#ff9a3c", "KILLED": "#ff4b4b",
-              "ME.": "#ff4b4b", "START.": "#c08aff", "4:59.": "#ff4b4b", "SNOOZE.": "#5aa0ff", "UP.": "#ff4b4b",
+              "ME.": "#ff4b4b", "START.": "#c08aff", "29": "#ffd23f", "WEDDING.": "#ff4b8a", "4:59.": "#ff4b4b", "SNOOZE.": "#5aa0ff", "UP.": "#ff4b4b",
               "100": "#ffd23f", "DYING.": "#ff4b4b", "DOG.": "#ff4b4b", "FASTEST": "#ffd23f", "KILOMETRE": "#ffd23f",
               "PLAY.": "#ff7ab0", "MIRROR...": "#5aa0ff", "DAYLIGHT.": "#ffd23f", "CRIME": "#ff4b4b",
               "SCENE.": "#ff4b4b", "FRIDGE.": "#5aa0ff", "40": "#3ee07a", "CANS.": "#3ee07a", "1": "#ffd23f",
@@ -115,7 +116,7 @@ class Day:
         return ev
 
     # ---------------------------------------------------------------- shots
-    def chase(self, ctx, t, metres, dog_dist=0.0, sh=0.0):
+    def chase(self, ctx, t, metres, dog_dist=0.0, sh=0.0, bar=True):
         """Dex sprinting at camera, the angry dog behind him."""
         ctx.save()
         ctx.translate(math.sin(t * 61) * sh, math.cos(t * 47) * sh)
@@ -133,7 +134,8 @@ class Day:
             ctx.set_source_rgba(0.55, 0.8, 1.0, 0.9)
             ctx.fill()
         ctx.restore()
-        distance_bar(ctx, metres)
+        if bar:
+            distance_bar(ctx, metres)
 
     def draw(self, ctx, t, tl):
         s, e, p = tl.s, tl.e, tl.p
@@ -181,13 +183,12 @@ class Day:
 
         ctx.save()
         if L == 0:      # COLD OPEN — the climax first
-            self.chase(ctx, t, lerp(640, 870, clamp(t / 2.5)), sh=5)
+            self.chase(ctx, t, lerp(640, 870, clamp(t / 2.5)), sh=5, bar=False)
             ctx.restore()
-            day_stamp(ctx, DAY, clamp(0.6 + t / 0.4), y=560)
             cap_y = 820
         elif L in (1, 2):  # freeze -> tape rewind (no reversed motion)
             tf = s(1)
-            self.chase(ctx, tf, lerp(640, 870, clamp(tf / 2.5)))
+            self.chase(ctx, tf, lerp(640, 870, clamp(tf / 2.5)), bar=False)
             ctx.restore()
             desaturate(ctx, 0.85)
             ctx.rectangle(0, 0, W, H)
@@ -388,8 +389,9 @@ class Day:
             ctx.set_source_rgba(0.05, 0.03, 0.1, 0.7)
             ctx.fill()
             ctx.restore()
-            story_card(ctx, t, clamp((t - s(19) + 0.1) / 0.3), ["morning 10K w/ babe", "easy pace lol <3"])
-            cap_y = 1730
+            story_card(ctx, t, clamp((t - s(19) + 0.1) / 0.3), ["morning 10K w/ babe", "easy pace lol <3"], y=700)
+            hud_alpha = 0.0
+            cap_y = 1300
         elif L == 20:
             glow = GLOW_END
             rays(ctx, t, c1="#5a0f1a", c2="#8a1f2a")
@@ -433,6 +435,8 @@ class Day:
             cap_y = 1410
 
         grain(ctx, t)
+        if L == 0:
+            hook_header(ctx, ["MY EX INVITED ME TO HER", "WEDDING AS A JOKE"], DAY, y=470)
         hud(ctx, DAYS_LEFT, glow, alpha=hud_alpha)
         watermark(ctx)
         words, pop = tl.caption(t)

@@ -7,6 +7,7 @@ from .toon import INK, ellipse, fill_stroke, hexc, clamp
 from .rooms import rrect, W, H
 
 CAP_FONT = "Luckiest Guy"
+SAFE_BOTTOM = 1300
 HUD_FONT = "Anton"
 
 
@@ -97,14 +98,15 @@ def day_stamp(ctx, day, p, x=W / 2, y=380):
 def caption(ctx, words, colors=None, y=1450, size=104, pop=1.0):
     """Chunky outlined caption, one line; colors maps UPPER word -> hex (else white)."""
     colors = colors or {}
+    y = min(y, SAFE_BOTTOM)  # TikTok's name/description covers the bottom ~20%
     words = [w.upper() for w in words]
     gap = size * 0.28
     widths = [text_w(ctx, w, size) for w in words]
     total = sum(widths) + gap * (len(words) - 1)
-    scale = min(1.0, 980 / max(total, 1))
+    scale = min(1.0, 880 / max(total, 1))
     s = scale * (0.7 + 0.3 * ease_out_back(pop))
     ctx.save()
-    ctx.translate(W / 2, y)
+    ctx.translate(W / 2 - 40, y)  # nudged left of TikTok's right-hand button column
     ctx.rotate(-0.025 * (1 - min(1, pop)))
     ctx.scale(s, s)
     x = -total / 2
@@ -441,3 +443,24 @@ def desaturate(ctx, amount=1.0):
     ctx.set_source_rgba(0.5, 0.5, 0.5, amount)
     ctx.fill()
     ctx.restore()
+
+
+def hook_header(ctx, lines, day, total=30, alpha=1.0, y=430):
+    """TikTok-native hook text: white boxes with black text + a red DAY pill. Visible from frame 0 so muted
+    scrollers get the story instantly."""
+    if alpha <= 0:
+        return
+    ctx.push_group()
+    size = 62
+    h = size * 1.32
+    yy = y - (len(lines) * h) / 2
+    pill = f"DAY {day}/{total}"
+    pw = text_w(ctx, pill, 54, HUD_FONT) + 50
+    rrect(ctx, W / 2 - pw / 2, yy - 96, pw, 80, 16, hexc("#e8312f"), lw=0.01)
+    text(ctx, pill, W / 2, yy - 56, 54, "#ffffff", stroke=0, font=HUD_FONT)
+    for i, l in enumerate(lines):
+        w = text_w(ctx, l, size, HUD_FONT) + 44
+        rrect(ctx, W / 2 - w / 2, yy + i * h, w, h + 2, 14, hexc("#ffffff"), lw=0.01)
+        text(ctx, l, W / 2, yy + i * h + h / 2 + 2, size, "#15151c", stroke=0, font=HUD_FONT)
+    ctx.pop_group_to_source()
+    ctx.paint_with_alpha(alpha)
