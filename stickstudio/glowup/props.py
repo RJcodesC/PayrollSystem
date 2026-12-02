@@ -316,3 +316,156 @@ def _icon_skincare(ctx, s=1.0):
 
 
 ICONS.update({"nosugar": _icon_nosugar, "skincare": _icon_skincare})
+
+
+def draw_dog(ctx, x, y, s, t, mood="angry", run=0.0):
+    """Front-facing cartoon dog (a scruffy brown mutt). Origin = floor between the front paws.
+    mood 'angry' (red eyes, teeth, drool) or 'happy' (closed eyes, tongue, wagging tail). run 0..1 gallop."""
+    from .toon import tube, SHADE
+    fur, fur2, muzz = hexc("#a8692e"), hexc("#7a4a1e"), hexc("#e8c89a")
+    gal = math.sin(t * 22) * run
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.scale(s, s)
+    # shadow
+    ctx.save()
+    ctx.scale(1, 0.15)
+    ctx.arc(0, 0, 200, 0, 2 * math.pi)
+    ctx.set_source_rgba(0, 0, 0, 0.3)
+    ctx.fill()
+    ctx.restore()
+    ctx.translate(0, -abs(gal) * 30)
+    # tail (wags when happy)
+    if mood == "happy":
+        a = math.sin(t * 18) * 0.6
+        ctx.save()
+        ctx.translate(0, -260)
+        ctx.rotate(a)
+        tube(ctx, 0, 0, 0, -170, 34, fur)
+        ctx.restore()
+    # back body
+    ellipse(ctx, 0, -200, 150, 120)
+    fill_stroke(ctx, fur, shade=SHADE)
+    # hind legs peeking out
+    for side in (-1, 1):
+        tube(ctx, side * 120, -150, side * 135, -20 - (gal if side > 0 else -gal) * 40, 54, fur2)
+    # front legs
+    for side in (-1, 1):
+        lift = max(0, gal * side) * 60
+        tube(ctx, side * 60, -200, side * 62, -24 - lift, 58, fur)
+        ellipse(ctx, side * 62, -18 - lift, 40, 22)
+        fill_stroke(ctx, muzz, shade=SHADE)
+    # chest fluff
+    ellipse(ctx, 0, -230, 80, 70)
+    fill_stroke(ctx, muzz, lw=6)
+    # collar
+    rrect(ctx, -90, -312, 180, 30, 14, hexc("#e8312f"), lw=6)
+    ctx.arc(0, -270, 18, 0, 2 * math.pi)
+    fill_stroke(ctx, hexc("#ffd23f"), lw=5)
+    # head
+    hy = -440
+    for side in (-1, 1):  # floppy ears
+        flap = math.sin(t * 20 + side) * 0.25 * (run + (0.4 if mood == "happy" else 0))
+        ctx.save()
+        ctx.translate(side * 110, hy - 60)
+        ctx.rotate(side * (0.35 + flap))
+        ellipse(ctx, side * 20, 70, 48, 105)
+        fill_stroke(ctx, fur2, shade=SHADE)
+        ctx.restore()
+    ellipse(ctx, 0, hy, 150, 135)
+    fill_stroke(ctx, fur, shade=SHADE)
+    ellipse(ctx, 50, hy - 50, 46, 38)  # eye patch
+    ctx.set_source_rgba(*fur2)
+    ctx.fill()
+    ellipse(ctx, 0, hy + 55, 96, 70)  # muzzle
+    fill_stroke(ctx, muzz, lw=6)
+    # eyes
+    for side in (-1, 1):
+        ex, ey = side * 58, hy - 40
+        if mood == "happy":
+            ctx.new_path()
+            ctx.arc(ex, ey + 8, 22, math.pi * 1.1, math.pi * 1.9)
+            ctx.set_source_rgb(*INK)
+            ctx.set_line_width(8)
+            ctx.stroke()
+        else:
+            ellipse(ctx, ex, ey, 30, 26)
+            fill_stroke(ctx, hexc("#fff3e0"), lw=5)
+            ctx.arc(ex + side * -4, ey + 3, 13, 0, 2 * math.pi)
+            ctx.set_source_rgba(0.9, 0.1, 0.1, 1)
+            ctx.fill()
+            gl = cairo.RadialGradient(ex, ey, 2, ex, ey, 60)
+            gl.add_color_stop_rgba(0, 1, 0.1, 0.1, 0.55)
+            gl.add_color_stop_rgba(1, 1, 0.1, 0.1, 0)
+            ctx.arc(ex, ey, 60, 0, 2 * math.pi)
+            ctx.set_source(gl)
+            ctx.fill()
+            ctx.new_path()  # angry brow
+            ctx.move_to(ex - side * 34, ey - 40)
+            ctx.line_to(ex + side * 30, ey - 22)
+            ctx.set_source_rgb(*INK)
+            ctx.set_line_width(12)
+            ctx.stroke()
+    # nose
+    ellipse(ctx, 0, hy + 22, 30, 20)
+    fill_stroke(ctx, hexc("#1d1d24"), lw=4)
+    ellipse(ctx, -8, hy + 16, 9, 5)
+    ctx.set_source_rgba(1, 1, 1, 0.6)
+    ctx.fill()
+    # mouth
+    if mood == "happy":
+        ctx.new_path()
+        ctx.move_to(-50, hy + 62)
+        ctx.curve_to(-30, hy + 110, 30, hy + 110, 50, hy + 62)
+        ctx.close_path()
+        fill_stroke(ctx, hexc("#5a1e1e"), lw=5)
+        ctx.save()
+        ctx.translate(8, hy + 92)
+        ctx.rotate(math.sin(t * 14) * 0.15)
+        rrect(ctx, -24, 0, 48, 80, 24, hexc("#ff7a8a"), lw=5)
+        ctx.restore()
+    else:
+        ctx.new_path()
+        ctx.move_to(-70, hy + 60)
+        ctx.curve_to(-40, hy + 130, 40, hy + 130, 70, hy + 60)
+        ctx.curve_to(30, hy + 76, -30, hy + 76, -70, hy + 60)
+        ctx.close_path()
+        fill_stroke(ctx, hexc("#3a0e0e"), lw=6)
+        for k in range(7):  # fangs
+            tx = -54 + k * 18
+            ctx.new_path()
+            ctx.move_to(tx - 8, hy + 66 + (abs(k - 3) * -1))
+            ctx.line_to(tx + 8, hy + 66 + (abs(k - 3) * -1))
+            ctx.line_to(tx, hy + 92 + (8 if k in (1, 5) else 0))
+            ctx.close_path()
+            fill_stroke(ctx, hexc("#ffffff"), lw=3)
+        # drool
+        dl = 30 + (t * 80) % 60
+        ctx.new_path()
+        ctx.move_to(40, hy + 100)
+        ctx.curve_to(44, hy + 100 + dl * 0.5, 38, hy + 100 + dl, 42, hy + 104 + dl)
+        ctx.set_source_rgba(0.75, 0.9, 1, 0.85)
+        ctx.set_line_width(8)
+        ctx.stroke()
+    ctx.restore()
+
+
+def hearts(ctx, t, x, y, n=5, s=1.0):
+    for k in range(n):
+        ph = (t * 0.8 + k / n) % 1.0
+        hx = x + math.sin(k * 2.3 + t * 2) * 120 * s
+        hy = y - ph * 400 * s
+        a = 1 - ph
+        sz = (26 + 10 * (k % 3)) * s
+        ctx.save()
+        ctx.translate(hx, hy)
+        ctx.new_path()
+        ctx.move_to(0, sz * 0.3)
+        ctx.curve_to(-sz, -sz * 0.6, -sz * 0.4, -sz * 1.3, 0, -sz * 0.5)
+        ctx.curve_to(sz * 0.4, -sz * 1.3, sz, -sz * 0.6, 0, sz * 0.3)
+        ctx.set_source_rgba(1, 0.3, 0.45, a)
+        ctx.fill_preserve()
+        ctx.set_source_rgba(0, 0, 0, a)
+        ctx.set_line_width(4)
+        ctx.stroke()
+        ctx.restore()

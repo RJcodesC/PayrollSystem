@@ -83,6 +83,55 @@ def music_bounce(total, bpm=104, seed=0):
     return out[: int(total * A.SR)]
 
 
+# ------------------------------------------------------------------ extra SFX
+def sfx_swish():
+    n = int(0.22 * A.SR)
+    t = np.arange(n) / A.SR
+    x = A._noise(n, 5)
+    x = np.convolve(x, np.ones(6) / 6, "same")
+    e = np.sin(np.pi * np.clip(t / 0.22, 0, 1)) ** 2
+    return (x * e * 0.6).astype(np.float32)
+
+
+def sfx_thump():
+    t = A._t(0.35)
+    f = 40 + 80 * np.exp(-t * 25)
+    return (np.sin(2 * np.pi * np.cumsum(f) / A.SR) * np.exp(-t * 9) * 0.9).astype(np.float32)
+
+
+def sfx_bark(seed=0):
+    """Cartoon dog bark: two quick formant-filtered noisy 'wuff' bursts with a pitch drop."""
+    out = []
+    for k, (f0, d) in enumerate(((520, 0.16), (470, 0.2))):
+        t = A._t(d)
+        f = f0 * np.exp(-t * 4)
+        tone = np.sign(np.sin(2 * np.pi * np.cumsum(f) / A.SR)) * 0.5 + np.sin(2 * np.pi * np.cumsum(f * 2) / A.SR) * 0.3
+        nz = A._noise(len(t), seed + k) * 0.4
+        x = (tone + nz) * A._env(len(t), 0.004, d * 0.5)
+        x = np.convolve(x, np.ones(3) / 3, "same")
+        out += [x, np.zeros(int(0.07 * A.SR))]
+    return (np.concatenate(out) * 0.8).astype(np.float32)
+
+
+def sfx_growl(d=1.4):
+    t = A._t(d)
+    nz = np.convolve(A._noise(len(t), 77), np.ones(30) / 30, "same") * 8
+    am = 0.6 + 0.4 * np.sin(2 * np.pi * 23 * t) * np.sin(2 * np.pi * 3 * t)
+    tone = np.sin(2 * np.pi * np.cumsum(90 + 15 * np.sin(2 * np.pi * 5 * t)) / A.SR)
+    e = np.minimum(1, t / 0.2) * np.minimum(1, (d - t) / 0.3)
+    return ((nz * 0.6 + tone * 0.4) * am * e * 0.8).astype(np.float32)
+
+
+def sfx_pant(d=2.0, rate=4.0):
+    t = A._t(d)
+    nz = np.convolve(A._noise(len(t), 31), np.ones(8) / 8, "same")
+    e = np.clip(np.sin(2 * np.pi * rate * t), 0, 1) ** 2
+    return (nz * e * 0.5).astype(np.float32)
+
+
+A.SFX.update({"swish": sfx_swish, "thump": sfx_thump, "bark": sfx_bark, "growl": sfx_growl, "pant": sfx_pant})
+
+
 # ------------------------------------------------------------------ timeline
 class Timeline:
     def __init__(self, ep):
@@ -100,7 +149,7 @@ class Timeline:
             self.ends.append(t + d)
             shown = ln.get("cap", ln["text"])
             wt = A.word_times(shown, np.zeros(int(d * A.SR) + 1, np.float32))
-            self.chunks.extend(self._chunk(wt, t))
+            self.chunks.extend(self._chunk(wt, t, getattr(ep, "cap_words", 3)))
             t += d
         self.total = t + ep.tail
 
@@ -210,8 +259,11 @@ def build(ep, out_dir, preview=None):
 
     # audio
     voice = [(s, x) for s, x in zip(_TL.starts, _TL.clips)]
-    music = music_bounce(_TL.total + 1)
-    wav = A.mix(_TL.total, voice, ep.sfx(_TL), music=music, music_gain=ep.music_gain, duck=0.6)
+    music = music_bounce(_TL.total + 1, bpm=getattr(ep, "bpm", 104))
+    ev = list(ep.sfx(_TL))
+    for L in sorted(getattr(ep, "cuts", ())):  # every cut lands with a swish + sub thump
+        ev += [(_TL.s(L) - 0.12, "swish", 0.45), (_TL.s(L) - 0.05, "thump", 0.5)]
+    wav = A.mix(_TL.total, voice, ev, music=music, music_gain=ep.music_gain, duck=0.6)
     wpath = os.path.join(out_dir, "mix.wav")
     sf.write(wpath, wav, A.SR)
 

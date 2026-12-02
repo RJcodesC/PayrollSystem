@@ -102,9 +102,10 @@ def caption(ctx, words, colors=None, y=1450, size=104, pop=1.0):
     widths = [text_w(ctx, w, size) for w in words]
     total = sum(widths) + gap * (len(words) - 1)
     scale = min(1.0, 980 / max(total, 1))
-    s = scale * (0.82 + 0.18 * ease_out_back(pop))
+    s = scale * (0.7 + 0.3 * ease_out_back(pop))
     ctx.save()
     ctx.translate(W / 2, y)
+    ctx.rotate(-0.025 * (1 - min(1, pop)))
     ctx.scale(s, s)
     x = -total / 2
     for w, ww in zip(words, widths):
@@ -390,5 +391,53 @@ def watermark(ctx, label=WATERMARK, y=58):
     ctx.set_line_width(6)
     ctx.stroke_preserve()
     ctx.set_source_rgba(1, 1, 1, 0.55)
+    ctx.fill()
+    ctx.restore()
+
+
+def vhs(ctx, t, amount=1.0, label="REWIND"):
+    """VHS rewind look: scanlines, tracking bars, jitter tint and a blinking label."""
+    if amount <= 0:
+        return
+    import random as _r
+    rr = _r.Random(int(t * 30))
+    for y in range(0, H, 6):
+        ctx.rectangle(0, y, W, 2)
+        ctx.set_source_rgba(0, 0, 0, 0.25 * amount)
+        ctx.fill()
+    for k in range(3):
+        y = (t * 900 + k * 640) % H
+        ctx.rectangle(0, y, W, 26 + rr.random() * 30)
+        ctx.set_source_rgba(1, 1, 1, 0.22 * amount)
+        ctx.fill()
+    ctx.save()
+    ctx.set_operator(cairo.OPERATOR_SCREEN)
+    ctx.rectangle(0, 0, W, H)
+    ctx.set_source_rgba(0.2, 0.05, 0.35, 0.25 * amount)
+    ctx.fill()
+    ctx.restore()
+    if int(t * 4) % 2 == 0:
+        ctx.save()
+        ctx.translate(120, 380)
+        for i in range(2):
+            ctx.new_path()
+            ctx.move_to(i * 60 + 50, -40)
+            ctx.line_to(i * 60, 0)
+            ctx.line_to(i * 60 + 50, 40)
+            ctx.close_path()
+            ctx.set_source_rgba(1, 1, 1, amount)
+            ctx.fill()
+        text(ctx, label, 160, 0, 80, "#ffffff", stroke=10, font=HUD_FONT, anchor="l")
+        ctx.restore()
+
+
+def desaturate(ctx, amount=1.0):
+    """Freeze-frame look: drain the colour (HSL saturation op) and tint red-ish."""
+    if amount <= 0:
+        return
+    ctx.save()
+    ctx.set_operator(cairo.OPERATOR_HSL_SATURATION)
+    ctx.rectangle(0, 0, W, H)
+    ctx.set_source_rgba(0.5, 0.5, 0.5, amount)
     ctx.fill()
     ctx.restore()
