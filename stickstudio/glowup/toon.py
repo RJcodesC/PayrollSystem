@@ -111,7 +111,7 @@ def default_pose():
     # arm angles in degrees from straight down; + rotates the arm outward (away from the body)
     return dict(l_up=12, l_lo=8, r_up=12, r_lo=8, lean=0.0, bob=0.0, squash=0.0, hold=None,
                 face="tired", mouth=0.0, look=(0.0, 0.0), blink=0.0, breathe=True, l_leg=0.0, r_leg=0.0,
-                shadow=True, red=0.0)
+                shadow=True, red=0.0, mask=0.0, foam=0.0)
 
 
 def arm_points(side, sx, sy, up, lo, L1=150, L2=135):
@@ -438,6 +438,23 @@ def draw_head(ctx, hx, hy, g, p, t, skin_bad, tired, gross):
             ctx.set_source_rgba(*hexc("#ff8f7a", 0.35))
             ctx.fill()
 
+    if p["mask"] > 0:  # green clay face mask (cracks as it dries)
+        ctx.save()
+        ctx.new_path()
+        ellipse(ctx, 0, 10, 134 * p["mask"] ** 0.3, 150 * p["mask"] ** 0.3)
+        ctx.set_source_rgba(0.55, 0.78, 0.42, 0.96)
+        ctx.fill()
+        ctx.set_source_rgba(0.3, 0.5, 0.25, 0.7)
+        ctx.set_line_width(3)
+        for (x1, y1, x2, y2, x3, y3) in ((-90, -60, -60, -30, -70, 10), (70, 40, 100, 70, 90, 110),
+                                         (-40, 120, -10, 100, 20, 130), (40, -110, 70, -90, 60, -60)):
+            ctx.new_path()
+            ctx.move_to(x1, y1)
+            ctx.line_to(x2, y2)
+            ctx.line_to(x3, y3)
+            ctx.stroke()
+        ctx.restore()
+
     face = p["face"]
     lx, ly = p["look"]
     for side in (-1, 1):
@@ -591,6 +608,18 @@ def draw_head(ctx, hx, hy, g, p, t, skin_bad, tired, gross):
             ctx.curve_to(-12, my + curve, 12, my + curve, 30, my + curve * -0.2)
             ctx.set_source_rgb(*INK)
             ctx.set_line_width(6)
+            ctx.stroke()
+    if p["foam"] > 0:  # soap foam bubbles all over
+        rr = random.Random(11)
+        for k in range(int(40 * p["foam"])):
+            bx, by = rr.uniform(-130, 130), rr.uniform(-120, 160)
+            r = rr.uniform(12, 30)
+            ctx.new_path()
+            ctx.arc(bx + math.sin(t * 3 + k) * 3, by, r, 0, 2 * math.pi)
+            ctx.set_source_rgba(1, 1, 1, 0.92)
+            ctx.fill_preserve()
+            ctx.set_source_rgba(0.6, 0.75, 0.9, 0.9)
+            ctx.set_line_width(3)
             ctx.stroke()
     if gross > 0.4:  # crumbs in the stubble
         for cx, cy in ((-40, 132), (26, 140), (50, 124)):

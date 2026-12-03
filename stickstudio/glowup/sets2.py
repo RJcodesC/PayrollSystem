@@ -321,3 +321,187 @@ def slam_hand(ctx, t, p, x=540, y=760):
     tube(ctx, x + 40, -300, x, yy - 60, 110, hexc("#d9a23a"))
     ellipse(ctx, x, yy, 120, 95)
     fill_stroke(ctx, _sk(), shade=0.25)
+
+
+# ------------------------------------------------------------------ Day 3 props
+def big_x(ctx, p, x=W / 2, y=900, s=1.0):
+    """Huge red X that slams in (p 0..1)."""
+    if p <= 0:
+        return
+    k = ease_out_back(clamp(p))
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.scale(k * s, k * s)
+    for a in (0.78, -0.78):
+        ctx.save()
+        ctx.rotate(a)
+        rrect(ctx, -60, -330, 120, 660, 40, hexc("#ff2e2e"), lw=12)
+        ctx.restore()
+    ctx.restore()
+
+
+def dish_soap(ctx, x, y, s=1.0, ang=0.0):
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.rotate(ang)
+    ctx.scale(s, s)
+    rrect(ctx, -70, -160, 140, 300, 40, hexc("#ffd23f"), lw=8)
+    rect(ctx, -22, -220, 44, 64, hexc("#e8312f"), lw=6)
+    rrect(ctx, -55, -60, 110, 110, 14, hexc("#ffffff"), lw=5)
+    text(ctx, "DISH", 0, -20, 40, "#2f80ff", stroke=0, font=HUD_FONT)
+    text(ctx, "SOAP", 0, 22, 40, "#2f80ff", stroke=0, font=HUD_FONT)
+    ctx.restore()
+
+
+def cleanser(ctx, x, y, s=1.0):
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.scale(s, s)
+    rrect(ctx, -60, -150, 120, 280, 30, hexc("#bfe8ff"), lw=8)
+    rect(ctx, -18, -200, 36, 50, hexc("#ffffff"), lw=6)
+    rect(ctx, -10, -226, 60, 20, hexc("#ffffff"), lw=5)
+    rrect(ctx, -46, -40, 92, 90, 12, hexc("#ffffff"), lw=5)
+    text(ctx, "FACE", 0, -10, 32, "#1fa85a", stroke=0, font=HUD_FONT)
+    text(ctx, "WASH", 0, 24, 32, "#1fa85a", stroke=0, font=HUD_FONT)
+    ctx.restore()
+
+
+def pillowcase(ctx, t, x=W / 2, y=980, s=1.0, alive=0.0, clean=0.0):
+    """The horror pillowcase. alive 0..1 makes it wobble and breathe; clean 0..1 washes it."""
+    ctx.save()
+    ctx.translate(x + math.sin(t * 23) * 8 * alive, y)
+    ctx.scale(s * (1 + 0.04 * math.sin(t * 6) * alive), s * (1 - 0.04 * math.sin(t * 6) * alive))
+    rrect(ctx, -380, -240, 760, 480, 120, mixc("#b8a878", "#f4f6fa", clean), lw=10)
+    if clean < 0.9:
+        rr = random.Random(9)
+        for k in range(16):
+            ellipse(ctx, rr.uniform(-300, 300), rr.uniform(-170, 170), rr.uniform(25, 70), rr.uniform(18, 45),
+                    rr.uniform(0, 3))
+            ctx.set_source_rgba(0.45, 0.32, 0.12, 0.55 * (1 - clean))
+            ctx.fill()
+        # drool outline of a face
+        ellipse(ctx, -60, 20, 150, 110)
+        ctx.set_source_rgba(0.5, 0.45, 0.2, 0.35 * (1 - clean))
+        ctx.set_line_width(14)
+        ctx.stroke()
+        if alive > 0:  # it has eyes now
+            for ex in (-120, 120):
+                ellipse(ctx, ex, -60, 36, 44)
+                fill_stroke(ctx, hexc("#ffffff"), lw=6)
+                ctx.arc(ex + 6 * math.sin(t * 2), -50, 15, 0, 2 * math.pi)
+                ctx.set_source_rgb(0.05, 0.05, 0.05)
+                ctx.fill()
+    ctx.restore()
+
+
+def washing_machine(ctx, t, x=W / 2, y=1000, s=1.0, spin=1.0, contents="#b8a878"):
+    ctx.save()
+    ctx.translate(x + math.sin(t * 40) * 6 * spin, y)
+    ctx.scale(s, s)
+    rrect(ctx, -360, -460, 720, 920, 40, hexc("#f2f4f8"), lw=10)
+    rect(ctx, -360, -460, 720, 150, hexc("#dfe3ea"), lw=8)
+    for k in range(3):
+        ctx.arc(-240 + k * 80, -385, 22, 0, 2 * math.pi)
+        fill_stroke(ctx, hexc("#9aa3b0"), lw=5)
+    rrect(ctx, 120, -420, 180, 70, 12, hexc("#1d2a1d"), lw=5)
+    text(ctx, "HOT 90", 210, -384, 40, "#ff4b3a", stroke=0, font=HUD_FONT)
+    ctx.arc(0, 90, 270, 0, 2 * math.pi)
+    fill_stroke(ctx, hexc("#c8ccd4"), lw=10)
+    ctx.save()
+    ctx.arc(0, 90, 220, 0, 2 * math.pi)
+    ctx.clip()
+    ctx.rectangle(-230, -140, 460, 460)
+    ctx.set_source_rgba(0.55, 0.75, 0.95, 1)
+    ctx.fill()
+    ctx.translate(0, 90)
+    ctx.rotate(t * 9 * spin)
+    for k in range(5):
+        ctx.save()
+        ctx.rotate(k * 1.25)
+        ellipse(ctx, 110, 0, 90, 50)
+        ctx.set_source_rgba(*hexc(contents))
+        ctx.fill()
+        ctx.restore()
+    for k in range(14):
+        a = k * 0.45
+        ctx.arc(math.cos(a) * 160, math.sin(a) * 160, 14, 0, 2 * math.pi)
+        ctx.set_source_rgba(1, 1, 1, 0.85)
+        ctx.fill()
+    ctx.restore()
+    ctx.new_path()
+    ctx.arc(-80, 0, 180, 3.6, 4.3)
+    ctx.set_source_rgba(1, 1, 1, 0.6)
+    ctx.set_line_width(18)
+    ctx.stroke()
+    ctx.restore()
+
+
+def tip_icon(ctx, kind, x, y, s=1.0):
+    """Moisturiser / sunscreen / water / sleep icons for the rapid-tip montage."""
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.scale(s, s)
+    if kind == "moist":
+        rrect(ctx, -110, -60, 220, 150, 40, hexc("#ffffff"), lw=9)
+        rrect(ctx, -120, -110, 240, 60, 20, hexc("#ff9ac0"), lw=9)
+    elif kind == "sun":
+        rrect(ctx, -70, -150, 140, 280, 36, hexc("#ffb02e"), lw=9)
+        rect(ctx, -26, -200, 52, 50, hexc("#ffffff"), lw=7)
+        text(ctx, "SPF", 0, -10, 60, "#ffffff", stroke=10, font=HUD_FONT)
+        text(ctx, "50", 0, 60, 60, "#ffffff", stroke=10, font=HUD_FONT)
+    elif kind == "water":
+        ctx.new_path()
+        ctx.move_to(-90, -150)
+        ctx.line_to(90, -150)
+        ctx.line_to(70, 150)
+        ctx.line_to(-70, 150)
+        ctx.close_path()
+        fill_stroke(ctx, hexc("#dff4ff"), lw=9)
+        ctx.new_path()
+        ctx.move_to(-82, -40)
+        ctx.line_to(82, -40)
+        ctx.line_to(70, 150)
+        ctx.line_to(-70, 150)
+        ctx.close_path()
+        ctx.set_source_rgba(0.35, 0.65, 1.0, 0.85)
+        ctx.fill()
+    else:  # sleep moon
+        ctx.new_path()
+        ctx.arc(0, 0, 140, 0, 2 * math.pi)
+        ctx.arc_negative(60, -40, 120, 2 * math.pi, 0)
+        fill_stroke(ctx, hexc("#ffe58a"), lw=9)
+        text(ctx, "Z", 120, -120, 90, "#ffffff", stroke=14, font=HUD_FONT)
+    ctx.restore()
+
+
+def _icon_scissors(ctx, s=1.0):
+    ctx.save()
+    ctx.scale(s, s)
+    for side in (-1, 1):
+        ctx.save()
+        ctx.rotate(side * 0.35)
+        rrect(ctx, -10, -90, 20, 120, 10, hexc("#d8dde6"), lw=6)
+        ctx.restore()
+        ctx.new_path()
+        ctx.arc(side * 30, 60, 26, 0, 2 * math.pi)
+        ctx.set_source_rgb(0, 0, 0)
+        ctx.set_line_width(18)
+        ctx.stroke_preserve()
+        ctx.set_source_rgb(1, 0.3, 0.3)
+        ctx.set_line_width(9)
+        ctx.stroke()
+    ctx.restore()
+
+
+def _icon_dumbbell(ctx, s=1.0):
+    ctx.save()
+    ctx.scale(s, s)
+    rrect(ctx, -70, -12, 140, 24, 10, hexc("#d8dde6"), lw=6)
+    for side in (-1, 1):
+        rrect(ctx, side * 70 - (0 if side > 0 else 34), -55, 34, 110, 10, hexc("#3a3a44"), lw=6)
+        rrect(ctx, side * 104 - (0 if side > 0 else 22), -38, 22, 76, 8, hexc("#3a3a44"), lw=6)
+    ctx.restore()
+
+
+from .hud import ICONS  # noqa: E402
+ICONS.update({"scissors": _icon_scissors, "dumbbell": _icon_dumbbell})
