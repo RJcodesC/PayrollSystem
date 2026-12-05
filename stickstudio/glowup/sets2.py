@@ -505,3 +505,182 @@ def _icon_dumbbell(ctx, s=1.0):
 
 from .hud import ICONS  # noqa: E402
 ICONS.update({"scissors": _icon_scissors, "dumbbell": _icon_dumbbell})
+
+
+# ------------------------------------------------------------------ Day 4: gym
+def gym(ctx, t, dark=0.0):
+    """Gym interior: concrete wall, mirror strip, neon sign, weight racks, rubber floor."""
+    ctx.rectangle(0, 0, W, H)
+    ctx.set_source_rgba(*mixc("#3a3f4a", "#1e2128", dark))
+    ctx.fill()
+    for y in range(0, 1240, 120):  # concrete block lines
+        ctx.rectangle(0, y, W, 3)
+        ctx.set_source_rgba(0, 0, 0, 0.18)
+        ctx.fill()
+    # mirror strip
+    rect(ctx, 40, 520, 1000, 520, hexc("#9fb4c8"), lw=8)
+    for k in range(5):
+        ctx.new_path()
+        ctx.move_to(120 + k * 220, 540)
+        ctx.line_to(260 + k * 220, 1020)
+        ctx.set_source_rgba(1, 1, 1, 0.12)
+        ctx.set_line_width(36)
+        ctx.stroke()
+    # neon sign
+    gl = 0.75 + 0.25 * math.sin(t * 13) * math.sin(t * 3.1)
+    ctx.save()
+    ctx.set_operator(cairo.OPERATOR_SCREEN)
+    g = cairo.RadialGradient(540, 380, 20, 540, 380, 380)
+    g.add_color_stop_rgba(0, 1, 0.2, 0.5, 0.45 * gl)
+    g.add_color_stop_rgba(1, 1, 0.2, 0.5, 0)
+    ctx.rectangle(0, 0, W, 800)
+    ctx.set_source(g)
+    ctx.fill()
+    ctx.restore()
+    text(ctx, "NO PAIN", 540, 330, 120, "#ff4b8a", stroke=10, font=HUD_FONT, stroke_col=(1, 0.8, 0.9))
+    text(ctx, "NO GAIN", 540, 450, 120, "#ff4b8a", stroke=10, font=HUD_FONT, stroke_col=(1, 0.8, 0.9))
+    # floor
+    ctx.rectangle(0, 1240, W, H - 1240)
+    ctx.set_source_rgba(*hexc("#22252c"))
+    ctx.fill()
+    for x in range(0, W, 180):
+        ctx.rectangle(x, 1240, 3, H - 1240)
+        ctx.set_source_rgba(1, 1, 1, 0.05)
+        ctx.fill()
+    # dumbbell rack along the wall
+    rect(ctx, 60, 1100, 960, 30, hexc("#55555e"), lw=6)
+    for k in range(9):
+        x = 110 + k * 105
+        for side in (-1, 1):
+            ellipse(ctx, x + side * 30, 1080, 20, 34)
+            fill_stroke(ctx, hexc("#2a2a30"), lw=4)
+        rect(ctx, x - 30, 1074, 60, 12, hexc("#c8ccd4"), lw=3)
+
+
+def plate(ctx, x, y, r, col="#2a2a30"):
+    ctx.arc(x, y, r, 0, 2 * math.pi)
+    fill_stroke(ctx, hexc(col), lw=6)
+    ctx.arc(x, y, r * 0.25, 0, 2 * math.pi)
+    fill_stroke(ctx, hexc("#c8ccd4"), lw=4)
+
+
+def barbell_v(ctx, x, y1, y2, plates=False):
+    """Barbell seen from above, running vertically (across a lying lifter's chest)."""
+    rect(ctx, x - 14, y1, 28, y2 - y1, hexc("#d8dde6"), lw=6)
+    for yy in (y1 + 70, y2 - 70):
+        rect(ctx, x - 30, yy - 12, 60, 24, hexc("#9aa3b0"), lw=5)
+    if plates:
+        for yy in (y1 + 30, y2 - 30):
+            for k in (-1, 1):
+                rrect(ctx, x - 95, yy + k * 18 - 16, 190, 32, 12, hexc("#e8312f"), lw=6)
+
+
+def bench_top(ctx, x1, x2, y):
+    """Flat bench seen from above (a padded strip) with rack uprights at the head end."""
+    rrect(ctx, x1, y - 110, x2 - x1, 220, 40, hexc("#3a3a48"), lw=8)
+    for yy in (y - 330, y + 330):
+        rect(ctx, x1 + 60, yy - 26, 52, 52, hexc("#55555e"), lw=6)
+
+
+def gym_bros(ctx, t, n=3, dim=0.6):
+    """Huge background lifters as dark silhouettes (flexing), mysterious and intimidating."""
+    from .toon import silhouette
+    spots = [(190, 1430, 1.0), (880, 1460, 1.05), (540, 1350, 0.85)][:n]
+    for i, (x, y, s) in enumerate(spots):
+        flex = 95 + 15 * math.sin(t * 2 + i)
+        silhouette(ctx, x, y, s, 1.0, dict(face="smug", l_up=flex, l_lo=-125, r_up=flex, r_lo=-125, breathe=False),
+                   t, rim=(0.9, 0.3, 0.5))
+        ctx.rectangle(0, 0, W, H)
+    ctx.new_path()
+
+
+def water_fountain(ctx, x, y, s=1.0, t=0.0, on=1.0):
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.scale(s, s)
+    rect(ctx, -110, -60, 220, 360, hexc("#c8ccd4"), lw=8)
+    rrect(ctx, -150, -120, 300, 90, 30, hexc("#dfe3ea"), lw=8)
+    ellipse(ctx, 0, -100, 100, 22)
+    fill_stroke(ctx, hexc("#8a8e96"), lw=5)
+    rect(ctx, 60, -150, 24, 40, hexc("#9aa3b0"), lw=5)
+    if on > 0:
+        ctx.new_path()
+        ctx.move_to(72, -150)
+        ctx.curve_to(40, -230, -20, -220, -40, -110)
+        ctx.set_source_rgba(0.5, 0.8, 1, 0.9 * on)
+        ctx.set_line_width(12)
+        ctx.stroke()
+    ctx.arc(-60, 40, 18, 0, 2 * math.pi)
+    fill_stroke(ctx, hexc("#3a7bd5"), lw=4)
+    ctx.restore()
+
+
+def cable_machine(ctx, x, y, s=1.0):
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.scale(s, s)
+    for side in (-1, 1):
+        rect(ctx, side * 160 - 16, -620, 32, 620, hexc("#55555e"), lw=6)
+    rect(ctx, -176, -640, 352, 40, hexc("#55555e"), lw=6)
+    for k in range(8):
+        rect(ctx, -60, -260 + k * 28, 120, 24, hexc("#2a2a30"), lw=3)
+    ctx.new_path()
+    ctx.move_to(0, -600)
+    ctx.line_to(0, -280)
+    ctx.set_source_rgb(0.1, 0.1, 0.1)
+    ctx.set_line_width(5)
+    ctx.stroke()
+    rect(ctx, -120, -80, 240, 40, hexc("#1d1d24"), lw=5)
+    ctx.restore()
+
+
+def treadmill(ctx, t, x=W / 2, y=1700, s=1.0, speed=1.0, minutes=0):
+    """Treadmill seen from the front: console up top, belt receding, rails."""
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.scale(s, s)
+    # belt
+    ctx.new_path()
+    ctx.move_to(-300, 40)
+    ctx.line_to(300, 40)
+    ctx.line_to(200, -260)
+    ctx.line_to(-200, -260)
+    ctx.close_path()
+    fill_stroke(ctx, hexc("#1d1d24"), lw=8)
+    for k in range(6):
+        z = ((k / 6) + t * 0.8 * speed) % 1.0
+        yy = -260 + 300 * z
+        hw = 200 + 100 * z
+        ctx.new_path()
+        ctx.move_to(-hw, yy)
+        ctx.line_to(hw, yy)
+        ctx.set_source_rgba(1, 1, 1, 0.12)
+        ctx.set_line_width(5)
+        ctx.stroke()
+    rect(ctx, -330, 40, 660, 60, hexc("#55555e"), lw=8)
+    # rails + console
+    for side in (-1, 1):
+        rect(ctx, side * 250 - 14, -900, 28, 640, hexc("#9aa3b0"), lw=6)
+    rrect(ctx, -290, -1000, 580, 150, 30, hexc("#2a2a30"), lw=8)
+    rrect(ctx, -180, -975, 360, 100, 14, hexc("#0e2a12"), lw=5)
+    text(ctx, f"{int(minutes):02d}:{int((minutes % 1) * 60):02d}", 0, -925, 70, "#3ee07a", stroke=0, font=HUD_FONT)
+    ctx.restore()
+
+
+def _icon_talk(ctx, s=1.0):
+    ctx.save()
+    ctx.scale(s, s)
+    rrect(ctx, -90, -70, 180, 120, 40, hexc("#ffffff"), lw=8)
+    ctx.new_path()
+    ctx.move_to(-40, 46)
+    ctx.line_to(-70, 95)
+    ctx.line_to(0, 46)
+    fill_stroke(ctx, hexc("#ffffff"), lw=8)
+    ctx.rectangle(-46, 38, 50, 14)
+    ctx.set_source_rgb(1, 1, 1)
+    ctx.fill()
+    text(ctx, "!?", 0, -8, 80, "#e8312f", stroke=0, font=HUD_FONT)
+    ctx.restore()
+
+
+ICONS.update({"talk": _icon_talk})
