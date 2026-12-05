@@ -111,7 +111,8 @@ def default_pose():
     # arm angles in degrees from straight down; + rotates the arm outward (away from the body)
     return dict(l_up=12, l_lo=8, r_up=12, r_lo=8, lean=0.0, bob=0.0, squash=0.0, hold=None,
                 face="tired", mouth=0.0, look=(0.0, 0.0), blink=0.0, breathe=True, l_leg=0.0, r_leg=0.0,
-                shadow=True, red=0.0, mask=0.0, foam=0.0)
+                shadow=True, red=0.0, mask=0.0, foam=0.0, hands=None, arm_len=1.0, no_legs=False,
+                no_torso=False)
 
 
 def arm_points(side, sx, sy, up, lo, L1=150, L2=135):
@@ -143,6 +144,7 @@ def draw_dex(ctx, x, y, s, g=0.0, pose=None, t=0.0):
         p["blink"] = 1.0
     top = mixc("#d9a23a", "#2bb3a8", clamp((g - 0.35) / 0.3))   # stained mustard hoodie -> fresh teal tee
 
+    world = ctx.get_matrix()
     ctx.save()
     ctx.translate(x, y)
     ctx.scale(s, s * (1 - p["squash"] * 0.25))
@@ -164,7 +166,7 @@ def draw_dex(ctx, x, y, s, g=0.0, pose=None, t=0.0):
     # ---- legs
     pants = mixc("#7d7f86", "#2f4a73", clamp((g - 0.3) / 0.4))
     hip_y = -175
-    for side in (-1, 1):
+    for side in ((-1, 1) if not p["no_legs"] else ()):
         lift = p["l_leg" if side < 0 else "r_leg"]   # 0 = standing, 1 = knee up (running)
         hx = side * (52 + belly * 12)
         fx = side * (58 + belly * 10)
@@ -180,7 +182,7 @@ def draw_dex(ctx, x, y, s, g=0.0, pose=None, t=0.0):
             ctx.set_source_rgba(*hexc("#5a5040", 0.5 * gross))
             ctx.fill()
     # socks (mismatched when gross) + shoes (crusty slides -> clean sneakers)
-    for side in (-1, 1):
+    for side in ((-1, 1) if not p["no_legs"] else ()):
         fx = side * (62 + belly * 10)
         dy = -p["l_leg" if side < 0 else "r_leg"] * 120
         if gross > 0.3:
@@ -207,8 +209,29 @@ def draw_dex(ctx, x, y, s, g=0.0, pose=None, t=0.0):
     sw = 118 + musc * 42 - belly * 4 - slouch * 8
     ww = 98 + belly * 92 - musc * 10
     arms = {}
+    L1, L2 = 150 * p["arm_len"], 135 * p["arm_len"]
     for side, key in ((-1, "l"), (1, "r")):
-        arms[side] = arm_points(side, side * (sw - 14), sh_y + 24, p[key + "_up"], p[key + "_lo"])
+        sx, sy = side * (sw - 14), sh_y + 24
+        if p["hands"] and side in p["hands"]:
+            # world-space hand target -> local, then 2-bone IK with the elbow flared outward
+            wx, wy = p["hands"][side]
+            dx, dy = world.transform_point(wx, wy)
+            tx, ty = ctx.device_to_user(dx, dy)
+            vx, vy = tx - sx, ty - sy
+            dist = max(1e-3, min(math.hypot(vx, vy), L1 + L2 - 1e-3))
+            base = math.atan2(vy, vx)
+            ca = max(-1, min(1, (L1 * L1 + dist * dist - L2 * L2) / (2 * L1 * dist)))
+            best = None
+            for bend in (1, -1):
+                a = base + bend * math.acos(ca)
+                ex, ey = sx + math.cos(a) * L1, sy + math.sin(a) * L1
+                if best is None or ex * side > best[0] * side:
+                    best = (ex, ey)
+            ex, ey = best
+            hx_, hy_ = sx + math.cos(base) * dist, sy + math.sin(base) * dist
+            arms[side] = ((sx, sy), (ex, ey), (hx_, hy_))
+        else:
+            arms[side] = arm_points(side, sx, sy, p[key + "_up"], p[key + "_lo"], L1, L2)
 
     def draw_arm(side):
         (sx, sy), (ex, ey), (hx, hy) = arms[side]
@@ -237,101 +260,102 @@ def draw_dex(ctx, x, y, s, g=0.0, pose=None, t=0.0):
                 dot(ctx, hx - 14 + k * 14, hy + 32, 8, hexc("#ff8c1a", 0.9 * gross))
         return hx, hy
 
-    # torso shape
-    ctx.new_path()
-    ctx.move_to(-sw, sh_y + 30)
-    ctx.curve_to(-sw - 6, sh_y - 8, -sw + 30, sh_y - 22, -60, sh_y - 24)
-    ctx.line_to(60, sh_y - 24)
-    ctx.curve_to(sw - 30, sh_y - 22, sw + 6, sh_y - 8, sw, sh_y + 30)
-    ctx.curve_to(ww + 10, -330, ww + 20, -240, ww - 10 * (1 - belly), -190)
-    ctx.curve_to(ww * 0.5, -168, -ww * 0.5, -168, -ww + 10 * (1 - belly), -190)
-    ctx.curve_to(-ww - 20, -240, -ww - 10, -330, -sw, sh_y + 30)
-    ctx.close_path()
-    fill_stroke(ctx, top, shade=SHADE)
-
-    if g < 0.4:
-        # fabric folds
-        for fy in (-330, -280):
-            ctx.new_path()
-            ctx.move_to(ww * 0.45, fy)
-            ctx.curve_to(ww * 0.7, fy + 8, ww * 0.85, fy + 4, ww * 0.95, fy - 10)
-            ctx.set_source_rgba(*INK, 0.35)
-            ctx.set_line_width(4)
-            ctx.stroke()
-        # pocket + strings
+    if not p["no_torso"]:
+        # torso shape
         ctx.new_path()
-        ctx.move_to(-74, -300)
-        ctx.line_to(74, -300)
-        ctx.line_to(88, -236)
-        ctx.line_to(-88, -236)
+        ctx.move_to(-sw, sh_y + 30)
+        ctx.curve_to(-sw - 6, sh_y - 8, -sw + 30, sh_y - 22, -60, sh_y - 24)
+        ctx.line_to(60, sh_y - 24)
+        ctx.curve_to(sw - 30, sh_y - 22, sw + 6, sh_y - 8, sw, sh_y + 30)
+        ctx.curve_to(ww + 10, -330, ww + 20, -240, ww - 10 * (1 - belly), -190)
+        ctx.curve_to(ww * 0.5, -168, -ww * 0.5, -168, -ww + 10 * (1 - belly), -190)
+        ctx.curve_to(-ww - 20, -240, -ww - 10, -330, -sw, sh_y + 30)
         ctx.close_path()
-        fill_stroke(ctx, mixc("#d9a23a", "#b5821f", 0.6), lw=5)
-        for side in (-1, 1):
-            sx2 = side * 30 + math.sin(t * 3 + side) * 3
+        fill_stroke(ctx, top, shade=SHADE)
+
+        if g < 0.4:
+            # fabric folds
+            for fy in (-330, -280):
+                ctx.new_path()
+                ctx.move_to(ww * 0.45, fy)
+                ctx.curve_to(ww * 0.7, fy + 8, ww * 0.85, fy + 4, ww * 0.95, fy - 10)
+                ctx.set_source_rgba(*INK, 0.35)
+                ctx.set_line_width(4)
+                ctx.stroke()
+            # pocket + strings
             ctx.new_path()
-            ctx.move_to(side * 26, sh_y - 14)
-            ctx.line_to(sx2, sh_y + 70 + (12 if side > 0 else 0) * gross)
+            ctx.move_to(-74, -300)
+            ctx.line_to(74, -300)
+            ctx.line_to(88, -236)
+            ctx.line_to(-88, -236)
+            ctx.close_path()
+            fill_stroke(ctx, mixc("#d9a23a", "#b5821f", 0.6), lw=5)
+            for side in (-1, 1):
+                sx2 = side * 30 + math.sin(t * 3 + side) * 3
+                ctx.new_path()
+                ctx.move_to(side * 26, sh_y - 14)
+                ctx.line_to(sx2, sh_y + 70 + (12 if side > 0 else 0) * gross)
+                ctx.set_source_rgb(*INK)
+                ctx.set_line_width(5)
+                ctx.stroke()
+                ellipse(ctx, sx2, sh_y + 78 + (12 if side > 0 else 0) * gross, 7, 9)
+                fill_stroke(ctx, hexc("#ffffff"), lw=3)
+            for sx_, sy_, rx, ry, col in STAINS:
+                k = clamp(1 - g * 2.5)
+                ellipse(ctx, sx_, sy_, rx * k, ry * k)
+                ctx.set_source_rgba(*hexc(col, 0.55 * k))
+                ctx.fill()
+                ellipse(ctx, sx_ + rx * 0.5 * k, sy_ + ry * 0.9 * k, rx * 0.3 * k, ry * 0.3 * k)
+                ctx.fill()
+            for hx_, hy_, rx, ry in HOLES:  # holes showing skin
+                if gross > 0.2:
+                    ellipse(ctx, hx_, hy_, rx * gross, ry * gross)
+                    fill_stroke(ctx, _sk(), lw=4)
+        else:
+            ctx.new_path()
+            ctx.move_to(-48, sh_y - 22)
+            ctx.curve_to(-30, sh_y + 22, 30, sh_y + 22, 48, sh_y - 22)
+            ctx.set_source_rgb(*INK)
+            ctx.set_line_width(6)
+            ctx.stroke()
+            if musc > 0.2:
+                for side in (-1, 1):
+                    ctx.new_path()
+                    ctx.move_to(side * 12, sh_y + 70)
+                    ctx.curve_to(side * 40, sh_y + 92, side * 80, sh_y + 86, side * (sw - 30), sh_y + 60)
+                    ctx.set_source_rgba(*INK, 0.45 * musc)
+                    ctx.set_line_width(5)
+                    ctx.stroke()
+
+        # belly hanging out under a too-short hoodie
+        if belly > 0.55:
+            k = (belly - 0.55) / 0.45
+            ellipse(ctx, 0, -190 + 10 * k, (ww - 18) * k + 30, 46 * k + 6)
+            fill_stroke(ctx, _sk(), shade=SHADE)
+            ctx.set_source_rgba(*hexc("#5b3a26"))
+            for bx, by, ang in BHAIR[: int(26 * k)]:
+                px, py = bx * k * 1.1, -186 + by * 0.6 * k
+                ctx.new_path()
+                ctx.move_to(px, py)
+                ctx.curve_to(px + 3, py - 3, px + math.cos(ang) * 8, py + math.sin(ang) * 4, px + math.cos(ang) * 9,
+                             py + math.sin(ang) * 7)
+                ctx.set_line_width(2.6)
+                ctx.stroke()
+            ellipse(ctx, 0, -182, 7, 5)
+            ctx.set_source_rgba(*INK, 0.75)
+            ctx.fill()
+            ctx.new_path()  # hem riding up over the belly
+            ctx.move_to(-ww + 6, -214)
+            ctx.curve_to(-ww * 0.4, -226, ww * 0.4, -226, ww - 6, -214)
+            ctx.set_source_rgba(*top)
+            ctx.set_line_width(20)
+            ctx.stroke()
+            ctx.new_path()
+            ctx.move_to(-ww + 6, -204)
+            ctx.curve_to(-ww * 0.4, -216, ww * 0.4, -216, ww - 6, -204)
             ctx.set_source_rgb(*INK)
             ctx.set_line_width(5)
             ctx.stroke()
-            ellipse(ctx, sx2, sh_y + 78 + (12 if side > 0 else 0) * gross, 7, 9)
-            fill_stroke(ctx, hexc("#ffffff"), lw=3)
-        for sx_, sy_, rx, ry, col in STAINS:
-            k = clamp(1 - g * 2.5)
-            ellipse(ctx, sx_, sy_, rx * k, ry * k)
-            ctx.set_source_rgba(*hexc(col, 0.55 * k))
-            ctx.fill()
-            ellipse(ctx, sx_ + rx * 0.5 * k, sy_ + ry * 0.9 * k, rx * 0.3 * k, ry * 0.3 * k)
-            ctx.fill()
-        for hx_, hy_, rx, ry in HOLES:  # holes showing skin
-            if gross > 0.2:
-                ellipse(ctx, hx_, hy_, rx * gross, ry * gross)
-                fill_stroke(ctx, _sk(), lw=4)
-    else:
-        ctx.new_path()
-        ctx.move_to(-48, sh_y - 22)
-        ctx.curve_to(-30, sh_y + 22, 30, sh_y + 22, 48, sh_y - 22)
-        ctx.set_source_rgb(*INK)
-        ctx.set_line_width(6)
-        ctx.stroke()
-        if musc > 0.2:
-            for side in (-1, 1):
-                ctx.new_path()
-                ctx.move_to(side * 12, sh_y + 70)
-                ctx.curve_to(side * 40, sh_y + 92, side * 80, sh_y + 86, side * (sw - 30), sh_y + 60)
-                ctx.set_source_rgba(*INK, 0.45 * musc)
-                ctx.set_line_width(5)
-                ctx.stroke()
-
-    # belly hanging out under a too-short hoodie
-    if belly > 0.55:
-        k = (belly - 0.55) / 0.45
-        ellipse(ctx, 0, -190 + 10 * k, (ww - 18) * k + 30, 46 * k + 6)
-        fill_stroke(ctx, _sk(), shade=SHADE)
-        ctx.set_source_rgba(*hexc("#5b3a26"))
-        for bx, by, ang in BHAIR[: int(26 * k)]:
-            px, py = bx * k * 1.1, -186 + by * 0.6 * k
-            ctx.new_path()
-            ctx.move_to(px, py)
-            ctx.curve_to(px + 3, py - 3, px + math.cos(ang) * 8, py + math.sin(ang) * 4, px + math.cos(ang) * 9,
-                         py + math.sin(ang) * 7)
-            ctx.set_line_width(2.6)
-            ctx.stroke()
-        ellipse(ctx, 0, -182, 7, 5)
-        ctx.set_source_rgba(*INK, 0.75)
-        ctx.fill()
-        ctx.new_path()  # hem riding up over the belly
-        ctx.move_to(-ww + 6, -214)
-        ctx.curve_to(-ww * 0.4, -226, ww * 0.4, -226, ww - 6, -214)
-        ctx.set_source_rgba(*top)
-        ctx.set_line_width(20)
-        ctx.stroke()
-        ctx.new_path()
-        ctx.move_to(-ww + 6, -204)
-        ctx.curve_to(-ww * 0.4, -216, ww * 0.4, -216, ww - 6, -204)
-        ctx.set_source_rgb(*INK)
-        ctx.set_line_width(5)
-        ctx.stroke()
 
     hands = {}
     for side in (-1, 1):

@@ -12,8 +12,8 @@ from glowup.rooms import grain, rays, rrect, W, H  # noqa: E402
 from glowup.hud import (hud, caption, ab_cards, watermark, flash, text, ease, ease_out_back, vhs,  # noqa: E402
                         desaturate, hook_header, tag)
 from glowup.props import draw_dog, hearts  # noqa: E402
-from glowup.side import (pose_bench, pose_gait, pose_pushup, draw_side, barbell_side, bench_side,  # noqa: E402
-                         treadmill_side, Bar)
+from glowup.side import Bar  # noqa: E402  (gravity helper only)
+from glowup.front_actions import bench_scene as front_bench, pushup_front, treadmill_front, CHEST_Y  # noqa: E402
 from glowup.sets2 import (gym, barbell_v, bench_top, gym_bros, water_fountain, cable_machine,  # noqa: E402
                           treadmill, big_x)
 
@@ -131,35 +131,24 @@ class Day:
         def pop_in(L_, d=0.25, off=0.05):
             return ease_out_back(clamp((t - s(L_) + off) / d))
 
-        HX, BY, FLOOR = 780, 1300, 1700
-        SHX = HX - 270 + 30
-        BAR_X, BAR_TOP, BAR_CHEST = SHX + 90, BY - 96 - 70 - 220, BY - 96 - 70
+        def bench_scene(tt, h=0.0, bar=None, face="strain", red=0.9, kick=0.0, grip=True, spin=0.0):
+            front_bench(ctx, tt, G, h=h, bar=bar, grip=grip, face=face, red=red,
+                      mouth=max(mouth, 0.35 if face in ("strain", "scared") else 0.0), kick=kick, spin=spin)
 
-        def bench_scene(tt, bar, face="strain", red=0.9, kick=0.0, struggle=0.0, grip=True, spin=0.0):
-            """Side view: lying on the bench, hands gripping the bar (or flopped beside the bench)."""
-            gym(ctx, tt, dark=0.2)
-            bench_side(ctx, 290, 1040, BY, FLOOR)
-            hands = bar if grip else (SHX + 60, BY - 20)
-            J = pose_bench(HX, BY, hands, 1.0, struggle=struggle, t=tt, kick=kick)
-            draw_side(ctx, J, G, face=face, mouth=max(mouth, 0.35 if face in ("strain", "scared") else 0), t=tt,
-                      red=red)
-            barbell_side(ctx, bar[0], bar[1], 1.0, spin=spin)
-
-        def pinned(tt):
-            jit = math.sin(tt * 47) * 4
-            return (BAR_X + jit, BAR_CHEST - 10)
+        def pinned_h(tt):
+            return 0.02 * math.sin(tt * 47)
 
         ctx.save()
         if L == 0:
-            cam(1.3, 590, 1260, 4)
-            bench_scene(t, pinned(t), face="scared", kick=1.0, struggle=1.0)
+            cam(1.25, 540, 1250, 4)
+            bench_scene(t, pinned_h(t), face="scared", kick=1.0)
             ctx.restore()
             if int(t * 3) % 2 == 0:
                 text(ctx, "help...", 260, 900, 70, "#ffffff", stroke=12, font="Bangers")
             cap_y = 760
         elif L in (1, 2):
-            cam(1.3, 590, 1260)
-            bench_scene(s(1), pinned(s(1)), face="scared", kick=1.0, struggle=1.0)
+            cam(1.25, 540, 1250)
+            bench_scene(s(1), pinned_h(s(1)), face="scared", kick=1.0)
             ctx.restore()
             desaturate(ctx, 0.85)
             ctx.rectangle(0, 0, W, H)
@@ -208,55 +197,59 @@ class Day:
                 badge("WATER FOUNTAIN", 520, "#2f80ff", pop_in(6), size=100, w=760)
                 cap_y = 1250
         elif L in (7, 8, 9, 10, 11):
-            z = 1.15 if L in (7, 8) else (1.3 if L != 11 else lerp(1.3, 1.6, ease(p(11, t))))
+            z = 1.1 if L in (7, 8) else (1.25 if L != 11 else lerp(1.25, 1.55, ease(p(11, t))))
             sh = 0
-            if L == 7:     # unrack: bar lifts off the hooks to arms' length
+            if L == 7:     # unrack: bar comes off the hooks (from the head end) up to locked-out arms
                 k = ease(clamp((t - s(7)) / 0.7))
-                bar = (lerp(SHX - 30, BAR_X, k), lerp(BAR_TOP + 40, BAR_TOP, k))
+                h, bar = 1.0, (540, lerp(780, CHEST_Y, k), 1.0)
                 face, red, kick = "determined", 0.2, 0.0
-            elif L == 8:   # trembling at the top
+            elif L == 8:   # trembling at lockout
                 k = clamp((t - s(8)) / max(1e-6, e(8) - s(8)))
-                bar = (BAR_X + math.sin(t * 40) * 6 * k, BAR_TOP + 20 * k + math.sin(t * 33) * 5 * k)
+                h = 1.0 - 0.12 * k + 0.04 * math.sin(t * 37) * k
+                bar = (540 + math.sin(t * 41) * 8 * k, CHEST_Y, h)
                 face, red, kick = "strain", 0.4 + 0.4 * k, 0.0
-            elif L == 9:   # gravity takes over, bounce on the chest
-                y = Bar.drop(BAR_TOP + 20, BAR_CHEST - 10, t - s(9) - 0.08)
-                bar = (BAR_X, y)
-                hit = s(9) + 0.08 + math.sqrt(2 * (BAR_CHEST - 30 - BAR_TOP) / Bar.G)
+            elif L == 9:   # gravity: falls from lockout onto the chest and bounces
+                y = Bar.drop(0, 220, t - s(9) - 0.08)
+                h = 1.0 - y / 220
+                bar = (540, CHEST_Y, h)
+                hit = s(9) + 0.08 + math.sqrt(2 * 220 / Bar.G)
                 sh = 18 * max(0, 1 - (t - hit) / 0.35) if t > hit else 0
                 face, red, kick = ("shock" if t > hit else "strain"), 0.9, 0.0
             else:
-                bar = pinned(t)
+                h = pinned_h(t)
+                bar = (540 + math.sin(t * 47) * 4, CHEST_Y, h)
                 face, red, kick = "scared", 0.9, (1.0 if L == 10 else 0.4)
-            cam(z, 590, 1260, sh)
-            bench_scene(t, bar, face=face, red=red, kick=kick, struggle=1.0 if L >= 9 else 0.0)
+            cam(z, 540, 1250, sh)
+            bench_scene(t, bar=bar, face=face, red=red, kick=kick)
             ctx.restore()
             if L == 11:
                 ctx.rectangle(0, 0, W, H)
                 ctx.set_source_rgba(0, 0, 0, 0.5 * ease(p(11, t)))
                 ctx.fill()
             if L == 8:
-                tag(ctx, "20 KG", 860, 560, 600, 860, clamp((t - s(8)) / 0.2), "#ff4b4b", size=80)
+                tag(ctx, "20 KG", 860, 560, 760, 900, clamp((t - s(8)) / 0.2), "#ff4b4b", size=80)
             if L == 10:
                 secs = 240 * ease(p(10, t))
                 badge(f"{int(secs // 60)}:{int(secs % 60):02d}", 520, "#e8312f", 1.0, size=120, w=380)
-            if L in (0, 10, 11) and int(t * 3) % 2 == 0:
-                text(ctx, "help...", 250, 820, 70, "#ffffff", stroke=12, font="Bangers")
-            cap_y = 1500 if L in (7, 8) else 1520
+            if L in (10, 11) and int(t * 3) % 2 == 0:
+                text(ctx, "help...", 260, 820, 70, "#ffffff", stroke=12, font="Bangers")
+            cap_y = 1500
         elif L in (12, 13):
             if L == 12:
                 tt = t - s(12)
-                dog_x = lerp(1400, 1000, ease(clamp(tt / 0.2)))
+                dog_x = lerp(1400, 900, ease(clamp(tt / 0.2)))
                 if tt < 0.2:
-                    bar, grip, spin = pinned(t), True, 0.0
-                else:   # the dog yanks it off: a little hop up, then it drops beside the bench and bounces
+                    bar, grip, spin = (540, CHEST_Y, pinned_h(t)), True, 0.0
+                else:   # the dog yanks the bar sideways off his chest; it drops to the floor and bounces
                     k = tt - 0.2
-                    x = BAR_X + 70 * clamp(k / 0.15)
-                    y0 = BAR_CHEST - 10 - 70 * math.sin(clamp(k / 0.15) * math.pi / 2)
-                    y = y0 if k < 0.15 else Bar.drop(y0, FLOOR - 78, k - 0.15)
-                    bar, grip, spin = (x, y), False, k * 6
-                cam(1.0, 540, 1260, 8 * max(0, 1 - tt / 0.4))
-                bench_scene(t, bar, face="shock", red=0.5, grip=grip, spin=spin)
-                draw_dog(ctx, dog_x, FLOOR + 60, 0.55, t, "happy", run=1.0 if tt < 0.2 else 0.2)
+                    x = 540 + 380 * ease(clamp(k / 0.45))
+                    y = CHEST_Y + 160 * ease(clamp(k / 0.45))
+                    hb = 0.35 * math.sin(clamp(k / 0.2) * math.pi / 2) if k < 0.2 else \
+                        0.35 - (0.35 + 0.25) * (Bar.drop(0, 220, k - 0.2) / 220)
+                    bar, grip, spin = (x, y, hb), False, k * 8
+                cam(1.05, 560, 1250, 8 * max(0, 1 - tt / 0.4))
+                bench_scene(t, bar=bar, face="shock", red=0.5, grip=grip, spin=spin)
+                draw_dog(ctx, dog_x, 1760, 0.62, t, "happy", run=1.0 if tt < 0.2 else 0.2)
                 ctx.restore()
                 cap_y = 700
             else:
@@ -270,13 +263,10 @@ class Day:
                 cap_y = 1250
         elif L == 14:
             cam(1.1, 540, 1250)
-            gym(ctx, t)
-            mins = 20 * ease(p(14, t))
-            treadmill_side(ctx, t, 130, 960, 1640, speed=0.6, facing=1, minutes=mins)
-            J = pose_gait(500, 1640, t * 6.5, 1, 0.95, amp=0.45, lean=0.05)
-            draw_side(ctx, J, G, face="determined", mouth=mouth, t=t, red=0.3)
-            draw_dog(ctx, 1000, 1860, 0.36, t, "happy")
+            treadmill_front(ctx, t, G, minutes=20 * ease(p(14, t)), mouth=mouth)
+            draw_dog(ctx, 960, 1880, 0.36, t, "happy")
             ctx.restore()
+            badge(f"{int(20 * ease(p(14, t))):02d}:00", 520, "#1fa85a", 1.0, size=110, w=360)
             cap_y = 820
         elif L in (15, 16):
             counts = self._counts(tl)
@@ -285,12 +275,9 @@ class Day:
             dur = 0.85 * (counts[1] - counts[0])
             for c in counts:
                 down = max(down, math.sin(clamp((t - c) / dur) * math.pi))
-            cam(1.2, 600, 1420, 1 + n * 0.3)
-            gym(ctx, t)
-            rrect(ctx, 120, 1690, 880, 34, 14, hexc("#2f80ff"), lw=6)   # mat
-            J = pose_pushup(330, 1690, down, 1, 1.0)
-            draw_side(ctx, J, G, face="strain" if L == 15 else ("happy" if mouth < 0.1 else "determined"),
-                      mouth=mouth, t=t, red=0.4 + 0.05 * n)
+            cam(1.0, 540, 960, 1 + n * 0.3)
+            pushup_front(ctx, t, G, down, face="strain" if L == 15 else ("happy" if mouth < 0.1 else "determined"),
+                         red=0.4 + 0.05 * n, mouth=mouth)
             ctx.restore()
             ctx.save()
             ctx.translate(W / 2, 480)
@@ -298,7 +285,7 @@ class Day:
             ctx.restore()
             if L == 16:
                 badge("DAY 1: 2  >  DAY 4: 10", 700, "#1fa85a", pop_in(16, off=-0.2), size=80, w=900)
-            cap_y = 1000
+            cap_y = 820 if L == 15 else 960
         elif L == 17:
             cam(1.1, 540, 1150)
             gym(ctx, t)
