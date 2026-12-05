@@ -145,7 +145,7 @@ class Day:
             ctx.restore()
             if int(t * 3) % 2 == 0:
                 text(ctx, "help...", 260, 900, 70, "#ffffff", stroke=12, font="Bangers")
-            cap_y = 760
+            cap_y = 1300
         elif L in (1, 2):
             cam(1.25, 540, 1250)
             bench_scene(s(1), pinned_h(s(1)), face="scared", kick=1.0)
@@ -227,13 +227,13 @@ class Day:
                 ctx.set_source_rgba(0, 0, 0, 0.5 * ease(p(11, t)))
                 ctx.fill()
             if L == 8:
-                tag(ctx, "20 KG", 860, 560, 760, 900, clamp((t - s(8)) / 0.2), "#ff4b4b", size=80)
+                tag(ctx, "20 KG", 860, 1560, 930, 1300, clamp((t - s(8)) / 0.2), "#ff4b4b", size=80)
             if L == 10:
                 secs = 240 * ease(p(10, t))
                 badge(f"{int(secs // 60)}:{int(secs % 60):02d}", 520, "#e8312f", 1.0, size=120, w=380)
             if L in (10, 11) and int(t * 3) % 2 == 0:
                 text(ctx, "help...", 260, 820, 70, "#ffffff", stroke=12, font="Bangers")
-            cap_y = 1500
+            cap_y = 560
         elif L in (12, 13):
             if L == 12:
                 tt = t - s(12)
@@ -285,7 +285,7 @@ class Day:
             ctx.restore()
             if L == 16:
                 badge("DAY 1: 2  >  DAY 4: 10", 700, "#1fa85a", pop_in(16, off=-0.2), size=80, w=900)
-            cap_y = 820 if L == 15 else 960
+            cap_y = 1300
         elif L == 17:
             cam(1.1, 540, 1150)
             gym(ctx, t)

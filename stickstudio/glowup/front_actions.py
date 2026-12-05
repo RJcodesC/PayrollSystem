@@ -33,124 +33,156 @@ def gym_floor_top(ctx, t):
 
 
 def bench_from_above(ctx):
-    """The bench pad (under Dex's back) and the rack uprights with J-hooks at the head end."""
-    rrect(ctx, 400, 560, 280, 1050, 60, hexc("#30303a"), lw=8)
-    rrect(ctx, 420, 580, 240, 1010, 50, hexc("#3c3c48"), lw=0.01)
+    """Flat bench seen from above, long and clearly visible, with the rack uprights + J-hooks at the head end."""
+    for side in (-1, 1):  # bench feet poking out
+        rrect(ctx, 540 + side * 150 - 40, 600, 80, 40, 12, hexc("#4a4a52"), lw=6)
+        rrect(ctx, 540 + side * 150 - 40, 1660, 80, 40, 12, hexc("#4a4a52"), lw=6)
+    rrect(ctx, 420, 560, 240, 1160, 70, hexc("#1d1d24"), lw=9)
+    rrect(ctx, 438, 578, 204, 1124, 60, hexc("#34343f"), lw=0.01)
+    for y in range(700, 1640, 120):  # stitching
+        ctx.new_path()
+        ctx.move_to(450, y)
+        ctx.line_to(630, y)
+        ctx.set_source_rgba(1, 1, 1, 0.05)
+        ctx.set_line_width(4)
+        ctx.stroke()
     for side in (-1, 1):
-        x = 540 + side * 330
-        rrect(ctx, x - 40, 640, 80, 80, 14, hexc("#55555e"), lw=7)
-        rect(ctx, x - 16 - (20 if side < 0 else -20), 700, 32, 70, hexc("#6a6a74"), lw=5)
+        x = 540 + side * 360
+        rrect(ctx, x - 46, 560, 92, 92, 16, hexc("#55555e"), lw=7)
+        rrect(ctx, x - 22, 640, 44, 110, 10, hexc("#6a6a74"), lw=6)
+
+
+def body_shadow(ctx):
+    ellipse(ctx, 560, 1260, 230, 420)
+    ctx.set_source_rgba(0, 0, 0, 0.35)
+    ctx.fill()
+
+
+def plate(ctx, x, w_, h_, col):
+    rrect(ctx, x - w_ / 2, -h_ / 2, w_, h_, 12, hexc(col), lw=6)
+    ctx.new_path()
+    ctx.move_to(x - w_ / 2 + 8, -h_ / 2 + 14)
+    ctx.line_to(x - w_ / 2 + 8, h_ / 2 - 14)
+    ctx.set_source_rgba(1, 1, 1, 0.35)
+    ctx.set_line_width(6)
+    ctx.stroke()
 
 
 def barbell_top(ctx, cx, cy, h, spin=0.0, shadow=True):
-    """Horizontal barbell from above. h = height above the chest (0 rests on chest, 1 = arms locked out);
-    higher = closer to camera = bigger, and its shadow slides away."""
+    """Horizontal barbell from above. h = height (0 on the chest, 1 = locked out above the shoulders):
+    higher = closer to the camera = bigger, and the shadow slides away."""
     sc = 1 + 0.3 * h
     if shadow:
         ctx.save()
-        ctx.translate(cx + 28 * h + 8, cy + 60 * h + 10)
-        ctx.scale(1.0, 1.0)
-        rrect(ctx, -400, -18, 800, 36, 18, (0, 0, 0, 0.35), lw=0.01)
+        ctx.translate(cx + 30 * h + 10, cy + 70 * h + 14)
+        rrect(ctx, -420, -14, 840, 28, 14, (0, 0, 0, 0.3), lw=0.01)
         for side in (-1, 1):
-            rrect(ctx, side * 345 - 30, -95, 60, 190, 14, (0, 0, 0, 0.35), lw=0.01)
+            rrect(ctx, side * 350 - 40, -100, 80, 200, 16, (0, 0, 0, 0.3), lw=0.01)
         ctx.restore()
     ctx.save()
     ctx.translate(cx, cy)
     ctx.scale(sc, sc)
-    rect(ctx, -400, -13, 800, 26, hexc("#d8dde6"), lw=6)
+    rrect(ctx, -420, -12, 840, 24, 12, hexc("#cfd5de"), lw=6)
+    ctx.new_path()
+    ctx.move_to(-410, -4)
+    ctx.line_to(410, -4)
+    ctx.set_source_rgba(1, 1, 1, 0.7)
+    ctx.set_line_width(4)
+    ctx.stroke()
     for side in (-1, 1):
-        for k, (w_, h_, col) in enumerate(((40, 170, "#e8312f"), (30, 130, "#2f80ff"))):
-            x = side * (330 + k * 40)
-            ctx.save()
-            ctx.translate(x, 0)
-            ctx.scale(1, 1 + 0.03 * math.sin(spin * 3))
-            rrect(ctx, -w_ / 2, -h_ / 2, w_, h_, 10, hexc(col), lw=6)
-            ctx.restore()
-        rect(ctx, side * 300 - 10, -22, 20, 44, hexc("#9aa3b0"), lw=4)   # collar
-    # knurling marks where the hands go
-    for side in (-1, 1):
-        for k in range(5):
-            x = side * (GRIP - 30 + k * 14)
-            ctx.new_path()
-            ctx.move_to(x, -10)
-            ctx.line_to(x, 10)
-            ctx.set_source_rgba(0, 0, 0, 0.25)
-            ctx.set_line_width(3)
-            ctx.stroke()
+        rrect(ctx, side * 300 - 12, -24, 24, 48, 8, hexc("#8a919c"), lw=5)        # collar
+        plate(ctx, side * 335, 44, 190, "#e8312f")
+        plate(ctx, side * 380, 34, 140, "#2f80ff")
+        rrect(ctx, side * 405 - 10, -16, 20, 32, 6, hexc("#9aa3b0"), lw=4)          # sleeve end
     ctx.restore()
+
+
+SH_Y = 1278            # shoulder line of Dex in the bench shot (lockout position)
 
 
 def bench_scene(ctx, t, g, h=1.0, bar=None, grip=True, face="strain", red=0.6, mouth=0.0, kick=0.0, stink=0.0,
                 spin=0.0):
-    """Top-down bench press. Dex is drawn upright (head at top) = lying on his back seen from above.
-    bar=(x, y, h) overrides the bar position (e.g. while the dog drags it off)."""
+    """Top-down bench press: bench clearly under him, knees out, feet planted wide on the floor.
+    Lockout: bar over the shoulders, arms straight up at the camera (foreshortened). Bottom: bar on the chest,
+    elbows flared. bar=(x, y, h) overrides (e.g. the dog dragging it off)."""
     gym_floor_top(ctx, t)
     bench_from_above(ctx)
-    bx, by, bh = bar if bar else (540, CHEST_Y, h)
+    body_shadow(ctx)
+    if bar:
+        bx, by, bh = bar
+    else:
+        bx, by, bh = 540, lerp(CHEST_Y, SH_Y, clamp(h)), h
     sc = 1 + 0.3 * bh
-    pose = dict(face=face, red=red, mouth=mouth, breathe=False, shadow=False,
-                l_leg=max(0, math.sin(t * 13)) * kick, r_leg=max(0, -math.sin(t * 13)) * kick)
+    kk = kick
+    pose = dict(face=face, red=red, mouth=mouth, breathe=False, shadow=False, leg_spread=190,
+                l_leg=max(0, math.sin(t * 13)) * kk * 0.6, r_leg=max(0, -math.sin(t * 13)) * kk * 0.6)
+    grip_x = 175
     if grip:
-        pose.update(hands={-1: (bx - GRIP * sc, by), 1: (bx + GRIP * sc, by)}, arm_len=1 - 0.32 * bh)
+        pose.update(hands={-1: (bx - grip_x * sc, by), 1: (bx + grip_x * sc, by)},
+                    arm_len=lerp(1.0, 0.42, clamp(bh)), elbow="down")
     else:
-        pose.update(l_up=40, l_lo=-30, r_up=40, r_lo=-30)
-    if not grip:
-        draw_dex(ctx, 540, 1720, 1.0, g, pose, t)
-        barbell_top(ctx, bx, by, bh, spin)
-    else:
-        # bar under the hands: draw Dex, then the bar, then his hands again on top so the grip reads
-        draw_dex(ctx, 540, 1720, 1.0, g, pose, t)
-        barbell_top(ctx, bx, by, bh, spin)
-        for side in (-1, 1):
-            hx = bx + side * GRIP * sc
-            ctx.new_path()
-            ellipse(ctx, hx, by, 36, 40)
-            from .toon import _sk
-            fill_stroke(ctx, _sk(), lw=7, shade=0.2)
-            for k in range(3):  # fingers wrapped over the bar
+        pose.update(l_up=55, l_lo=-40, r_up=55, r_lo=-40)
+    draw_dex(ctx, 540, 1720, 1.0, g, pose, t)
+    barbell_top(ctx, bx, by, bh, spin)
+    if grip:
+        from .toon import _sk
+        for side in (-1, 1):  # fists wrapped over the bar
+            hx = bx + side * grip_x * sc
+            ctx.save()
+            ctx.translate(hx, by)
+            ctx.scale(sc, sc)
+            rrect(ctx, -36, -30, 72, 60, 24, _sk(), lw=7)
+            for k in range(3):
                 ctx.new_path()
-                ctx.move_to(hx - 22 + k * 22, by - 26)
-                ctx.line_to(hx - 22 + k * 22, by + 6)
-                ctx.set_source_rgba(*INK, 0.6)
+                ctx.move_to(-20 + k * 20, -28)
+                ctx.line_to(-20 + k * 20, -6)
+                ctx.set_source_rgba(*INK, 0.55)
                 ctx.set_line_width(4)
                 ctx.stroke()
+            ctx.restore()
     if stink > 0:
         draw_stink(ctx, 540, 1100, 1.0, t, amount=stink)
 
 
 def pushup_front(ctx, t, g, down, face="strain", red=0.4, mouth=0.0):
-    """Head-on push-up from floor level: back + hips recede behind the head, hands planted on the mat,
-    elbows flare out as the face goes down to the floor."""
+    """Head-on push-up, framed on head + shoulders. Hands planted under the shoulders; straight arms at the top,
+    elbows bend out to the sides as the face drops toward the mat."""
     from .sets2 import gym
+    from .toon import _sk
     gym(ctx, t)
-    # mat in perspective
-    ctx.new_path()
-    ctx.move_to(260, 1330)
-    ctx.line_to(820, 1330)
-    ctx.line_to(1080, 1900)
-    ctx.line_to(0, 1900)
+    ctx.new_path()  # mat in perspective
+    ctx.move_to(200, 1240)
+    ctx.line_to(880, 1240)
+    ctx.line_to(1180, 1940)
+    ctx.line_to(-100, 1940)
     ctx.close_path()
-    fill_stroke(ctx, hexc("#2f80ff"), lw=8, shade=0.15)
-    head_y = lerp(990, 1270, clamp(down))
-    feet_y = head_y + 610
+    fill_stroke(ctx, hexc("#2f80ff"), lw=8, shade=0.12)
+    S = 1.45
+    Y = lerp(1660, 1930, clamp(down))          # rig origin; head center = Y - 621*S
+    sh_y = Y - 422 * S
     top = mixc("#d9a23a", "#2bb3a8", clamp((g - 0.35) / 0.3))
-    pants = mixc("#7d7f86", "#2f4a73", clamp((g - 0.3) / 0.4))
-    # hips/butt (farther away, higher) and the back of the hoodie receding behind the head
-    ellipse(ctx, 540, head_y - 150 + 40 * down, 150, 80)
-    fill_stroke(ctx, pants, lw=7, shade=0.25)
-    ellipse(ctx, 540, head_y - 40 + 30 * down, 230, 150)
-    fill_stroke(ctx, top, lw=7, shade=0.25)
-    hands = {-1: (220, 1660), 1: (860, 1660)}
-    draw_dex(ctx, 540, feet_y, 1.0, g, dict(face=face, red=red, mouth=mouth, no_legs=True, no_torso=True,
-                                            hands=hands, arm_len=1.75, breathe=False, shadow=False), t)
-    for side in (-1, 1):  # hands flat on the mat
+    # upper back / shoulder yoke behind the head (the body recedes away from camera)
+    ellipse(ctx, 540, sh_y - 40, 240, 120)
+    fill_stroke(ctx, top, lw=8, shade=0.25)
+    hands = {-1: (540 - 175, 1640), 1: (540 + 175, 1640)}
+    draw_dex(ctx, 540, Y, S, g, dict(face=face, red=red, mouth=mouth, no_legs=True, no_torso=True, hands=hands,
+                                     arm_len=1.36, breathe=False, shadow=False), t)
+    for side in (-1, 1):  # hands flat on the mat, fingers forward
         hx, hy = hands[side]
-        ellipse(ctx, hx, hy + 8, 52, 30)
-        from .toon import _sk
+        ellipse(ctx, hx, hy + 14, 62, 34)
         fill_stroke(ctx, _sk(), lw=7, shade=0.2)
-    for i in range(3):  # sweat dripping to the mat
-        yy = head_y + 120 + ((t * 500 + i * 60) % 260)
-        ctx.arc(480 + i * 60, yy, 10, 0, 2 * math.pi)
+        for k in range(4):
+            ctx.new_path()
+            ctx.move_to(hx - 36 + k * 24, hy + 26)
+            ctx.line_to(hx - 36 + k * 24, hy + 44)
+            ctx.set_source_rgba(*INK, 0.5)
+            ctx.set_line_width(4)
+            ctx.stroke()
+    # sweat drops from the face to the mat
+    hy = Y - 621 * S
+    for i in range(3):
+        yy = hy + 200 + ((t * 520 + i * 70) % 220)
+        ctx.arc(500 + i * 40, yy, 11, 0, 2 * math.pi)
         ctx.set_source_rgba(0.55, 0.8, 1.0, 0.9 * clamp(red))
         ctx.fill()
 

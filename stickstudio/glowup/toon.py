@@ -112,7 +112,7 @@ def default_pose():
     return dict(l_up=12, l_lo=8, r_up=12, r_lo=8, lean=0.0, bob=0.0, squash=0.0, hold=None,
                 face="tired", mouth=0.0, look=(0.0, 0.0), blink=0.0, breathe=True, l_leg=0.0, r_leg=0.0,
                 shadow=True, red=0.0, mask=0.0, foam=0.0, hands=None, arm_len=1.0, no_legs=False,
-                no_torso=False)
+                no_torso=False, leg_spread=0.0, elbow="out")
 
 
 def arm_points(side, sx, sy, up, lo, L1=150, L2=135):
@@ -171,7 +171,13 @@ def draw_dex(ctx, x, y, s, g=0.0, pose=None, t=0.0):
         hx = side * (52 + belly * 12)
         fx = side * (58 + belly * 10)
         fy = -38 - lift * 120
-        if lift > 0.02:  # bent leg: thigh to a knee pushed out/forward, shin back down
+        if p["leg_spread"] > 0:  # lying on a bench seen from above: knees out, feet planted wide
+            sp = p["leg_spread"]
+            fx = side * (58 + sp)
+            kx, ky = side * (60 + sp * 0.75), hip_y + 70 - lift * 40
+            tube(ctx, hx, hip_y, kx, ky, 72 + belly * 12, pants)
+            tube(ctx, kx, ky, fx, fy, 64 + belly * 10, pants)
+        elif lift > 0.02:  # bent leg: thigh to a knee pushed out/forward, shin back down
             kx, ky = hx + side * 30 * lift, hip_y + 80 - lift * 40
             tube(ctx, hx, hip_y, kx, ky, 70 + belly * 12, pants)
             tube(ctx, kx, ky, fx, fy, 64 + belly * 10, pants)
@@ -183,7 +189,7 @@ def draw_dex(ctx, x, y, s, g=0.0, pose=None, t=0.0):
             ctx.fill()
     # socks (mismatched when gross) + shoes (crusty slides -> clean sneakers)
     for side in ((-1, 1) if not p["no_legs"] else ()):
-        fx = side * (62 + belly * 10)
+        fx = side * (62 + belly * 10 + (p["leg_spread"] - 4 if p["leg_spread"] > 0 else 0))
         dy = -p["l_leg" if side < 0 else "r_leg"] * 120
         if gross > 0.3:
             ctx.rectangle(fx - 28, -52 + dy, 56, 26)
@@ -225,9 +231,10 @@ def draw_dex(ctx, x, y, s, g=0.0, pose=None, t=0.0):
             for bend in (1, -1):
                 a = base + bend * math.acos(ca)
                 ex, ey = sx + math.cos(a) * L1, sy + math.sin(a) * L1
-                if best is None or ex * side > best[0] * side:
-                    best = (ex, ey)
-            ex, ey = best
+                score = ex * side + (ey * 1.5 if p["elbow"] == "down" else 0)
+                if best is None or score > best[2]:
+                    best = (ex, ey, score)
+            ex, ey = best[0], best[1]
             hx_, hy_ = sx + math.cos(base) * dist, sy + math.sin(base) * dist
             arms[side] = ((sx, sy), (ex, ey), (hx_, hy_))
         else:
