@@ -112,7 +112,8 @@ def default_pose():
     return dict(l_up=12, l_lo=8, r_up=12, r_lo=8, lean=0.0, bob=0.0, squash=0.0, hold=None,
                 face="tired", mouth=0.0, look=(0.0, 0.0), blink=0.0, breathe=True, l_leg=0.0, r_leg=0.0,
                 shadow=True, red=0.0, mask=0.0, foam=0.0, hands=None, arm_len=1.0, no_legs=False,
-                no_torso=False, leg_spread=0.0, elbow="out")
+                no_torso=False, leg_spread=0.0, elbow="out", hair="auto", shave=0.0,
+                unibrow=True)
 
 
 def arm_points(side, sx, sy, up, lo, L1=150, L2=135):
@@ -430,11 +431,11 @@ def draw_head(ctx, hx, hy, g, p, t, skin_bad, tired, gross):
             ctx.fill()
 
     # stubble + neckbeard
-    stub = clamp(1 - g * 1.7)
+    stub = clamp(1 - g * 1.7) * (1 - clamp(p["shave"]))
     if stub > 0:
         for sx, sy in STUB:
             dot(ctx, sx, sy, 3.3, hexc("#3f2c20", 0.8 * stub))
-        if gross > 0.2:
+        if gross > 0.2 and p["shave"] < 0.5:
             ctx.set_source_rgba(*hexc("#3f2c20", 0.9 * gross))
             for nx, ny, a in NECKBEARD:
                 ctx.new_path()
@@ -573,7 +574,7 @@ def draw_head(ctx, hx, hy, g, p, t, skin_bad, tired, gross):
         ctx.set_line_width(14 + 4 * gross)
         ctx.set_line_cap(cairo.LINE_CAP_ROUND)
         ctx.stroke()
-    if gross > 0.4:  # unibrow
+    if gross > 0.4 and p["unibrow"]:  # unibrow
         ctx.new_path()
         ctx.move_to(-30, -70 + lift + tilt * 0.6)
         ctx.curve_to(-10, -78 + lift, 10, -78 + lift, 30, -70 + lift + tilt * 0.6)
@@ -652,16 +653,32 @@ def draw_head(ctx, hx, hy, g, p, t, skin_bad, tired, gross):
             ctx.set_source_rgba(0.6, 0.75, 0.9, 0.9)
             ctx.set_line_width(3)
             ctx.stroke()
-    if gross > 0.4:  # crumbs in the stubble
+    if gross > 0.4 and p["shave"] < 0.5:  # crumbs in the stubble
         for cx, cy in ((-40, 132), (26, 140), (50, 124)):
             dot(ctx, cx, cy, 4.5, hexc("#e2b04a"))
 
-    draw_hair(ctx, g, t, gross)
+    draw_hair(ctx, g, t, gross, p["hair"])
     ctx.restore()
 
 
-def draw_hair(ctx, g, t, gross=0.0):
-    if g < 0.55:
+def draw_hair(ctx, g, t, gross=0.0, style="auto"):
+    """style: auto (by g) | mop | fade | half (mop on screen-left, fresh fade on screen-right)."""
+    if style == "half":
+        for clip_x, st in ((-400, "mop"), (0, "fade")):
+            ctx.save()
+            ctx.rectangle(clip_x, -400, 400, 500)
+            ctx.clip()
+            draw_hair(ctx, g, t, gross, st)
+            ctx.restore()
+        ctx.new_path()
+        ctx.move_to(0, -236)
+        ctx.line_to(0, -120)
+        ctx.set_source_rgba(*INK, 0.6)
+        ctx.set_line_width(5)
+        ctx.stroke()
+        return
+    clean = (g >= 0.55) if style == "auto" else (style == "fade")
+    if not clean:
         col = mixc("#33241a", "#5a3e2a", g)
         ctx.new_path()
         ctx.move_to(-150, -10)
