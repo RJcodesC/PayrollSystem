@@ -36,31 +36,23 @@ class Day:
     music_gain = 0.22
     bpm = 128
     cap_words = 2
-    cuts = set(range(2, 20)) - {6, 10, 12, 17}
+    cuts = {2, 3, 6, 7, 8, 9, 10, 11}
 
     lines = [
-        dict(text="You voted: the barber.", gap=0.0),                                                  # 0
-        dict(text="He stopped halfway... and said: bro.", cap="He stopped halfway... and said: BRO.",
-             gap=0.05),                                                                                # 1
-        dict(text="Twenty six days till her wedding. From the start.",
-             cap="26 days till her wedding. From the start.", gap=0.2),                                # 2
-        dict(text="I walked in. Everyone stared.", gap=0.15),                                          # 3
-        dict(text="The barber looked at my hair... and put on gloves.", gap=0.1),                      # 4
-        dict(text="Then he found something in it.", gap=0.15),                                         # 5
-        dict(text="A chip. A whole chip.", gap=0.05),                                                  # 6
-        dict(text="Forty minutes later.", cap="40 minutes later.", gap=0.4),                           # 7
-        dict(text="Fade on the sides.", gap=0.1),                                                      # 8
-        dict(text="Unibrow? Gone.", gap=0.1),                                                          # 9
-        dict(text="Neckbeard? Shaved.", gap=0.1),                                                      # 10
-        dict(text="Then he spun the chair around...", gap=0.15),                                       # 11
-        dict(text="and I didn't recognise myself.", gap=0.15),                                         # 12
-        dict(text="Day one... versus today.", cap="Day 1... vs today.", gap=0.4),                      # 13
-        dict(text="Glow up: twenty seven percent!", cap="Glow up: 27 percent!", gap=0.25),             # 14
-        dict(text="Even my dog barked at me again.", gap=0.3),                                         # 15
-        dict(text="Then Jess texted me.", gap=0.3),                                                    # 16
-        dict(text="She noticed.", gap=0.9),                                                            # 17
-        dict(text="Tomorrow. A: talk to Tyler... or B: new clothes.", gap=0.6),                        # 18
-        dict(text="Comment A or B!", gap=0.1),                                                         # 19
+        dict(text="My barber found a chip in my hair.", gap=0.0),                                       # 0
+        dict(text="A whole chip.", gap=0.05),                                                          # 1
+        dict(text="My ex invited me to her wedding as a joke. Twenty six days left.",
+             cap="My ex invited me to her wedding as a joke. 26 days left.", gap=0.25),                # 2
+        dict(text="Fade on the sides.", gap=0.15),                                                     # 3
+        dict(text="Unibrow? Gone.", gap=0.05),                                                         # 4
+        dict(text="Neckbeard? Shaved.", gap=0.05),                                                     # 5
+        dict(text="Then he spun the chair...", gap=0.1),                                               # 6
+        dict(text="and I didn't recognise myself.", gap=0.1),                                          # 7
+        dict(text="Day one versus today.", cap="Day 1 vs today.", gap=0.3),                            # 8
+        dict(text="Even my dog barked at me.", gap=0.25),                                              # 9
+        dict(text="Then Jess texted: who's the new guy?", cap="Then Jess texted: who's the new guy??",
+             gap=0.25),                                                                                # 10
+        dict(text="Talk to Tyler, or new clothes? Comment A or B.", gap=0.5),                          # 11
     ]
 
     colors = {"VOTED:": "#ffd23f", "BARBER.": "#ff9a3c", "HALFWAY...": "#ff4b4b", "BRO.": "#ff4b4b", "26": "#ffd23f",
@@ -70,32 +62,38 @@ class Day:
               "SPUN": "#ffd23f", "RECOGNISE": "#3ee07a", "MYSELF.": "#3ee07a", "1...": "#ff4b4b",
               "TODAY.": "#3ee07a", "27": "#3ee07a", "PERCENT!": "#3ee07a", "DOG": "#ff7ab0", "BARKED": "#ff4b4b",
               "JESS": "#ff4b8a", "NOTICED.": "#ff4b8a", "A:": "#5aa0ff", "TYLER...": "#5aa0ff", "B:": "#ff9a3c",
-              "CLOTHES.": "#ff9a3c", "A": "#5aa0ff", "B!": "#ff9a3c"}
+              "CLOTHES?": "#ff9a3c", "A": "#5aa0ff", "B.": "#ff9a3c", "TYLER,": "#5aa0ff", "HAIR.": "#ff9a3c",
+              "EX": "#ff4b4b", "JOKE.": "#ff4b4b", "LEFT.": "#ffd23f", "GUY??": "#ff4b8a", "VS": "#ffd23f",
+              "1": "#ff4b4b", "COMMENT": "#ffd23f"}
 
     def _ab(self, tl):
-        a, b = tl.s(18), tl.e(18)
-        return a + (b - a) * 0.12, a + (b - a) * 0.55
+        a, b = tl.s(11), tl.e(11)
+        return a + (b - a) * 0.08, a + (b - a) * 0.35
 
     def sfx(self, tl):
         s, e = tl.s, tl.e
-        ev = [(0.0, "engine", 0.25), (0.05, "whooshbig", 0.5), (s(1), "scratch", 0.9), (s(1) + 0.02, "hit", 0.6),
-              (s(2) - 0.05, "rewind", 0.8), (s(3), "dun", 0.6), (s(3) + 0.5, "crickets", 0.5),
-              (s(4) + 0.9, "zip", 0.7), (s(4) + 1.1, "pop", 0.7), (s(5), "heartbeat", 0.6),
-              (s(6), "stamp", 0.9), (s(6) + 0.2, "boing", 0.5), (s(7), "accordion", 0.5), (s(8), "engine", 0.35),
-              (s(9) + 0.4, "zip", 0.8), (s(9) + 0.45, "ding", 0.6), (s(10), "scrape", 0.6), (s(10) + 0.5, "ding", 0.6),
-              (s(12) - 0.2, "whooshbig", 0.8), (s(12), "reveal", 0.9), (s(12) + 0.1, "chaching", 0.5),
-              (s(13), "whoosh", 0.7), (e(14) - 0.6, "ding", 0.9), (e(14) - 0.3, "chaching", 0.6),
-              (s(15) + 0.2, "bark", 1.0), (s(15) + 0.7, "bark", 1.0), (s(16), "buzz", 0.7), (s(16) + 0.5, "pop", 0.6),
-              (s(16) + 1.1, "pop", 0.6), (s(17), "dun", 0.9), (s(18) - 0.1, "whooshbig", 0.7)]
-        for k in range(int((e(11) - s(11)) * 10)):
-            ev.append((s(11) + k / 10, "tick", 0.5))
+        ev = [(0.0, "stamp", 0.8), (0.05, "dun", 0.7), (s(1), "boing", 0.6), (s(1) + 0.1, "hit", 0.5),
+              (s(2), "whoosh", 0.6), (s(2) + 0.3, "scratch", 0.5), (s(3), "engine", 0.35),
+              (s(4) + 0.35, "zip", 0.8), (s(4) + 0.4, "ding", 0.6), (s(5), "scrape", 0.6), (s(5) + 0.45, "ding", 0.6),
+              (s(7) - 0.2, "whooshbig", 0.8), (s(7), "reveal", 0.9), (s(7) + 0.1, "chaching", 0.5),
+              (s(8), "whoosh", 0.7), (e(8) - 0.3, "ding", 0.9), (s(9) + 0.2, "bark", 1.0), (s(9) + 0.6, "bark", 1.0),
+              (s(10), "buzz", 0.7), (s(10) + 0.6, "pop", 0.6), (s(11) - 0.1, "whooshbig", 0.7)]
+        for k in range(int((e(6) - s(6)) * 10)):
+            ev.append((s(6) + k / 10, "tick", 0.5))
         a_t, b_t = self._ab(tl)
-        ev += [(a_t, "pop", 0.9), (b_t, "pop", 0.9), (s(19), "stamp", 0.8)]
+        ev += [(a_t, "pop", 0.9), (b_t, "pop", 0.9), (e(11) - 0.4, "stamp", 0.8)]
         return ev
 
     def draw(self, ctx, t, tl):
         s, e, p = tl.s, tl.e, tl.p
-        L = tl.line_at(t)
+        L0 = tl.line_at(t)
+        L = {0: 50, 1: 6, 2: 51, 3: 8, 4: 9, 5: 10, 6: 11, 7: 12, 8: 13, 9: 15, 10: 16, 11: 18}[L0]
+        sl = s
+        S_MAP = {6: 1, 8: 3, 9: 4, 10: 5, 11: 6, 12: 7, 13: 8, 15: 9, 16: 10, 18: 11, 19: 11}
+        s = lambda i: sl(S_MAP.get(i, i)) if i in S_MAP else sl(i)          # noqa: E731
+        e_ = e
+        e = lambda i: e_(S_MAP.get(i, i))                                    # noqa: E731
+        p = lambda i, tt: tl.p(S_MAP.get(i, i), tt)                          # noqa: E731
         mouth = tl.mouth(t)
         glow = GLOW_START
         hud_alpha = 1.0
@@ -134,7 +132,24 @@ class Day:
             ctx.restore()
 
         ctx.save()
-        if L == 0:
+        if L == 50:   # HOOK: the chip pulled out of his hair, frozen-funny first frame
+            cam(1.3, 540, 1180, 2)
+            chair_shot(t, {}, "shock")
+            ctx.restore()
+            ctx.save()
+            ctx.translate(800, 860 - 30 * ease(clamp(t / 1.2)))
+            ctx.rotate(0.12)
+            tweezers_chip(ctx, 0, 0, 1.15, t, chip=True)
+            ctx.restore()
+            cap_y = 1300
+        elif L == 51:  # context: the joke invite
+            from glowup.hud import invite_card
+            rays(ctx, t, c1="#3a1030", c2="#5a1a48")
+            ctx.restore()
+            flip = clamp((sl(2) + (e_(2) - sl(2)) * 0.45 - t) * -3)
+            invite_card(ctx, t, flip=flip, scale=0.85, y=800)
+            cap_y = 1300
+        elif L == 0:
             cam(1.3, 540, 1180, 3)
             chair_shot(t, dict(hair="half"), "shock", hair_on=0.6)
             clippers(ctx, 860, 1060, 1.0, t, on=1.0)
@@ -260,6 +275,8 @@ class Day:
             flash(ctx, 0.8 * (1 - (t - s(12)) / 0.2))
             cap_y = 1500
         elif L == 13:
+            pay = s(13) + 0.6
+            glow = GLOW_START + (GLOW_END - GLOW_START) * ease(clamp((t - pay) / 0.6))
             sw = W / 2 * ease(clamp((t - s(13)) / 0.6))
             for side in (0, 1):
                 ctx.save()
@@ -284,6 +301,13 @@ class Day:
             ctx.fill()
             text(ctx, "DAY 5", 270, 420, 100, "#3ee07a", stroke=18)
             text(ctx, "DAY 1", 810, 420, 100, "#ff4b4b", stroke=18)
+            if t > pay:
+                kk = ease_out_back(clamp((t - pay) / 0.3))
+                ctx.save()
+                ctx.translate(270, 600)
+                ctx.scale(kk, kk)
+                text(ctx, "+8%", 0, 0, 130, "#3ee07a", stroke=22)
+                ctx.restore()
             cap_y = 1300
         elif L == 14:
             cam(1.1, 540, 1150)
@@ -316,8 +340,8 @@ class Day:
             ctx.set_source_rgba(0.05, 0.03, 0.1, 0.7)
             ctx.fill()
             ctx.restore()
-            phone_msg(ctx, t, [("who's the new guy\nin your story??", True, clamp((t - s(16) - 0.4) / 0.25)),
-                               ("...wait is that DEX??", True, clamp((t - s(16) - 1.0) / 0.25))],
+            phone_msg(ctx, t, [("who's the new guy\nin your story??", True, clamp((t - s(16) - 0.3) / 0.25)),
+                               ("...wait is that DEX??", True, clamp((t - s(16) - 1.2) / 0.25))],
                       p=clamp((t - s(16) + 0.1) / 0.3), y=720)
             hud_alpha = 0.0
             cap_y = 1300
@@ -346,8 +370,8 @@ class Day:
             draw_dex(ctx, 450, 1830, 0.42, G, dict(base, face="determined" if L == 18 else "smug", l_up=95,
                                                    l_lo=-125, r_up=95, r_lo=-125, **new_look), t)
             draw_dog(ctx, 680, 1830, 0.3, t, "happy")
-            if L == 19:
-                kb = pop_in(19, d=0.3, off=0)
+            if False:
+                kb = ease_out_back(clamp((t - self._ab(tl)[1] - 0.6) / 0.3))
                 ctx.save()
                 ctx.translate(W / 2, 1250)
                 ctx.rotate(-0.04)
@@ -356,11 +380,11 @@ class Day:
                 text(ctx, "COMMENT A OR B", 0, 4, 84, "#ffffff", stroke=0, font="Anton")
                 ctx.restore()
             hud_alpha = 1 - clamp((t - s(18) + 0.05) / 0.2)
-            cap_y = 1410 if L == 18 else 99999
+            cap_y = 1410
 
         grain(ctx, t)
-        if L == 0:
-            hook_header(ctx, ["MY EX INVITED ME TO HER", "WEDDING AS A JOKE"], DAY, y=470)
+        if L0 == 0:
+            hook_header(ctx, ["MY BARBER FOUND A", "CHIP IN MY HAIR"], DAY, y=440)
         hud(ctx, DAYS_LEFT, glow, alpha=hud_alpha)
         watermark(ctx)
         words, pop = tl.caption(t)
