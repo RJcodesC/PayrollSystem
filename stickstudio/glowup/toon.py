@@ -113,7 +113,7 @@ def default_pose():
                 face="tired", mouth=0.0, look=(0.0, 0.0), blink=0.0, breathe=True, l_leg=0.0, r_leg=0.0,
                 shadow=True, red=0.0, mask=0.0, foam=0.0, hands=None, arm_len=1.0, no_legs=False,
                 no_torso=False, leg_spread=0.0, elbow="out", hair="auto", shave=0.0,
-                unibrow=True)
+                unibrow=True, outfit="auto")
 
 
 def arm_points(side, sx, sy, up, lo, L1=150, L2=135):
@@ -143,7 +143,11 @@ def draw_dex(ctx, x, y, s, g=0.0, pose=None, t=0.0):
         p["bob"] += math.sin(t * 2.4) * 4
     if p["face"] not in ("shock", "scared") and ((t + 1.7) % 3.9) < 0.11:
         p["blink"] = 1.0
-    top = mixc("#d9a23a", "#2bb3a8", clamp((g - 0.35) / 0.3))   # stained mustard hoodie -> fresh teal tee
+    outfit = p["outfit"]
+    hoodie = (g < 0.4) if outfit == "auto" else (outfit == "hoodie")
+    long_sleeves = hoodie or outfit in ("fresh", "neon")
+    top = {"hoodie": hexc("#d9a23a"), "neon": hexc("#9dff2e"), "fresh": hexc("#22304f")}.get(
+        outfit, mixc("#d9a23a", "#2bb3a8", clamp((g - 0.35) / 0.3)))   # stained mustard hoodie -> fresh teal tee
 
     world = ctx.get_matrix()
     ctx.save()
@@ -165,7 +169,8 @@ def draw_dex(ctx, x, y, s, g=0.0, pose=None, t=0.0):
     ctx.translate(0, p["bob"] * 0.3)
 
     # ---- legs
-    pants = mixc("#7d7f86", "#2f4a73", clamp((g - 0.3) / 0.4))
+    pants = {"fresh": hexc("#2a3550"), "neon": hexc("#ff4fb0"), "hoodie": hexc("#7d7f86")}.get(
+        outfit, mixc("#7d7f86", "#2f4a73", clamp((g - 0.3) / 0.4)))
     hip_y = -175
     for side in ((-1, 1) if not p["no_legs"] else ()):
         lift = p["l_leg" if side < 0 else "r_leg"]   # 0 = standing, 1 = knee up (running)
@@ -196,11 +201,11 @@ def draw_dex(ctx, x, y, s, g=0.0, pose=None, t=0.0):
             ctx.rectangle(fx - 28, -52 + dy, 56, 26)
             fill_stroke(ctx, hexc("#e8e8e8" if side < 0 else "#e04a8a"), lw=5)
         ellipse(ctx, fx + side * 8, -20 + dy, 60, 26)
-        fill_stroke(ctx, mixc("#4a4a52", "#ffffff", g), shade=SHADE)
+        fill_stroke(ctx, hexc("#ffffff") if outfit == "fresh" else mixc("#4a4a52", "#ffffff", g), shade=SHADE)
         ctx.new_path()
         ctx.move_to(fx + side * 8 - 54, -10 + dy)
         ctx.line_to(fx + side * 8 + 54, -10 + dy)
-        ctx.set_source_rgba(*hexc("#c94a3a" if g > 0.5 else "#2a2a30"))
+        ctx.set_source_rgba(*hexc("#c94a3a" if (g > 0.5 or outfit == "fresh") else "#2a2a30"))
         ctx.set_line_width(7)
         ctx.stroke()
 
@@ -246,7 +251,7 @@ def draw_dex(ctx, x, y, s, g=0.0, pose=None, t=0.0):
         w = 52 + musc * 16 + belly * 6
         tube(ctx, sx, sy, ex, ey, w, _sk())
         tube(ctx, ex, ey, hx, hy, w - 6, _sk())
-        if g < 0.4:  # hoodie: long sleeves to the wrist, pushed-up cuff
+        if long_sleeves:  # long sleeves to the wrist
             tube(ctx, sx, sy, ex, ey, w + 16, top)
             tube(ctx, ex, ey, lerp(ex, hx, 0.8), lerp(ey, hy, 0.8), w + 10, top)
             if gross > 0.3:  # sweat patch near the armpit
@@ -280,8 +285,34 @@ def draw_dex(ctx, x, y, s, g=0.0, pose=None, t=0.0):
         ctx.curve_to(-ww - 20, -240, -ww - 10, -330, -sw, sh_y + 30)
         ctx.close_path()
         fill_stroke(ctx, top, shade=SHADE)
+        if outfit == "fresh":
+            ctx.new_path()  # white tee showing between the open jacket
+            ctx.move_to(-46, sh_y - 20)
+            ctx.curve_to(-30, sh_y + 14, 30, sh_y + 14, 46, sh_y - 20)
+            ctx.line_to(60, -196)
+            ctx.line_to(-60, -196)
+            ctx.close_path()
+            fill_stroke(ctx, hexc("#f4f6fa"), lw=6)
+            for side in (-1, 1):  # jacket edges + zip line
+                ctx.new_path()
+                ctx.move_to(side * 46, sh_y - 20)
+                ctx.line_to(side * 60, -196)
+                ctx.set_source_rgba(0.75, 0.78, 0.85, 1)
+                ctx.set_line_width(6)
+                ctx.stroke()
+            ctx.rectangle(-ww - 6, -214, ww * 2 + 12, 22)   # ribbed hem
+            ctx.set_source_rgba(0.1, 0.13, 0.25, 1)
+            ctx.fill()
+        if outfit == "neon":
+            for side in (-1, 1):
+                ctx.new_path()
+                ctx.move_to(side * (sw - 30), sh_y + 30)
+                ctx.line_to(side * (ww - 16), -200)
+                ctx.set_source_rgba(1, 0.3, 0.7, 1)
+                ctx.set_line_width(14)
+                ctx.stroke()
 
-        if g < 0.4:
+        if hoodie:
             # fabric folds
             for fy in (-330, -280):
                 ctx.new_path()
@@ -310,6 +341,8 @@ def draw_dex(ctx, x, y, s, g=0.0, pose=None, t=0.0):
                 fill_stroke(ctx, hexc("#ffffff"), lw=3)
             for sx_, sy_, rx, ry, col in STAINS:
                 k = clamp(1 - g * 2.5)
+                if k < 0.02:
+                    continue
                 ellipse(ctx, sx_, sy_, rx * k, ry * k)
                 ctx.set_source_rgba(*hexc(col, 0.55 * k))
                 ctx.fill()
@@ -379,7 +412,7 @@ def draw_dex(ctx, x, y, s, g=0.0, pose=None, t=0.0):
     # ---- neck + head (head pushed forward/down by the slouch)
     head_y = -640 + slouch * 30
     tube(ctx, 0, sh_y - 10, 0, head_y + 120, 70 + gross * 14, _sk())
-    if g < 0.4:  # hood bunched behind the neck
+    if hoodie:  # hood bunched behind the neck
         ctx.new_path()
         ctx.move_to(-96, sh_y - 14)
         ctx.curve_to(-72, sh_y - 66, 72, sh_y - 66, 96, sh_y - 14)

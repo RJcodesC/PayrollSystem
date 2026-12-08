@@ -265,3 +265,124 @@ def _icon_shirt(ctx, s=1.0):
 
 
 ICONS.update({"shirt": _icon_shirt})
+
+
+# ------------------------------------------------------------------ Day 6: wardrobe, mall, fitting room
+def wardrobe(ctx, t, open_p=1.0):
+    """Open wardrobe crammed with identical stained mustard hoodies."""
+    ctx.rectangle(0, 0, W, H)
+    ctx.set_source_rgba(*hexc("#2a2350"))
+    ctx.fill()
+    rect(ctx, 90, 260, 900, 1300, hexc("#7a5a3e"), lw=9)
+    rect(ctx, 120, 290, 840, 1240, hexc("#3a2a20"), lw=6)
+    rect(ctx, 120, 360, 840, 18, hexc("#c8ccd4"), lw=5)   # rail
+    for k in range(11):
+        x = 170 + k * 74
+        sway = math.sin(t * 2 + k) * 0.03
+        ctx.save()
+        ctx.translate(x, 370)
+        ctx.rotate(sway)
+        ctx.new_path()
+        ctx.arc(0, -6, 12, math.pi, 0)
+        ctx.set_source_rgb(0.8, 0.8, 0.85)
+        ctx.set_line_width(5)
+        ctx.stroke()
+        ctx.new_path()
+        ctx.move_to(-58, 30)
+        ctx.line_to(58, 30)
+        ctx.line_to(66, 560)
+        ctx.line_to(-66, 560)
+        ctx.close_path()
+        fill_stroke(ctx, hexc("#d9a23a"), lw=6, shade=0.2)
+        ellipse(ctx, -10 + (k % 3) * 10, 200 + (k % 4) * 60, 22, 14)
+        ctx.set_source_rgba(0.55, 0.35, 0.1, 0.6)
+        ctx.fill()
+        ctx.restore()
+    for side in (-1, 1):  # doors swung open
+        w_ = 120 * open_p
+        x0 = 90 if side < 0 else 990 - w_
+        rect(ctx, x0 - (w_ if side < 0 else -0) * 0 + (-w_ if side < 0 else w_) * 0, 260, w_, 1300, hexc("#8a6a4a"), lw=7)
+
+
+def nugget(ctx, x, y, s=1.0, t=0.0):
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.rotate(0.2 * math.sin(t * 3))
+    ctx.scale(s, s)
+    ctx.new_path()
+    for k in range(14):
+        a = k * 2 * math.pi / 14
+        r = 80 + 12 * math.sin(k * 2.3)
+        (ctx.move_to if k == 0 else ctx.line_to)(math.cos(a) * r * 1.2, math.sin(a) * r * 0.85)
+    ctx.close_path()
+    fill_stroke(ctx, hexc("#d99a3a"), lw=7, shade=0.25)
+    rr = random.Random(2)
+    for k in range(12):
+        ctx.arc(rr.uniform(-70, 70), rr.uniform(-45, 45), 5, 0, 2 * math.pi)
+        ctx.set_source_rgba(0.7, 0.45, 0.15, 0.9)
+        ctx.fill()
+    # green fuzz (it is OLD)
+    for k in range(6):
+        ctx.arc(rr.uniform(-60, 60), rr.uniform(-40, 40), rr.uniform(10, 18), 0, 2 * math.pi)
+        ctx.set_source_rgba(0.45, 0.7, 0.3, 0.75)
+        ctx.fill()
+    ctx.restore()
+
+
+def mall(ctx, t):
+    """Shopping-mall storefront: glossy floor, shop window with mannequins, neon SALE sign."""
+    g = cairo.LinearGradient(0, 0, 0, H)
+    g.add_color_stop_rgb(0, 0.95, 0.93, 0.98)
+    g.add_color_stop_rgb(1, 0.8, 0.82, 0.9)
+    ctx.rectangle(0, 0, W, H)
+    ctx.set_source(g)
+    ctx.fill()
+    rect(ctx, 40, 240, 1000, 150, hexc("#1d1d24"), lw=8)
+    text(ctx, "FRESH FITS", 540, 316, 100, "#ffffff", stroke=0, font=HUD_FONT)
+    rect(ctx, 60, 420, 960, 820, hexc("#cfe6f2"), lw=10)
+    for k, col in enumerate(("#e8312f", "#22304f", "#3ee07a")):  # mannequins
+        x = 230 + k * 310
+        ctx.arc(x, 620, 52, 0, 2 * math.pi)
+        fill_stroke(ctx, hexc("#e8e2d2"), lw=6)
+        rrect(ctx, x - 90, 680, 180, 300, 40, hexc(col), lw=7)
+        rect(ctx, x - 8, 980, 16, 200, hexc("#9aa3b0"), lw=5)
+    for k in range(5):
+        ctx.new_path()
+        ctx.move_to(100 + k * 220, 440)
+        ctx.line_to(260 + k * 220, 1220)
+        ctx.set_source_rgba(1, 1, 1, 0.25)
+        ctx.set_line_width(40)
+        ctx.stroke()
+    gl = 0.8 + 0.2 * math.sin(t * 9)
+    text(ctx, "SALE", 880, 500, 80, "#ff4b8a", stroke=8, font=HUD_FONT, stroke_col=(1, 0.85, 0.92))
+    ctx.rectangle(0, 1240, W, H - 1240)
+    ctx.set_source_rgba(0.85, 0.85, 0.9, 1)
+    ctx.fill()
+    for y in range(1240, H, 120):
+        ctx.rectangle(0, y, W, 4)
+        ctx.set_source_rgba(0, 0, 0, 0.06)
+        ctx.fill()
+
+
+def fitting_room(ctx, t, open_p=0.0, behind=None):
+    """Fitting room: draw `behind` (a callable) then the curtain sliding open (open_p 0 closed -> 1 open)."""
+    ctx.rectangle(0, 0, W, H)
+    ctx.set_source_rgba(*hexc("#e9e2f2"))
+    ctx.fill()
+    rect(ctx, 0, 1300, W, H - 1300, hexc("#cdbfe0"), lw=0.01)
+    rect(ctx, 120, 300, 840, 1300, hexc("#f7f3fb"), lw=8)
+    if behind:
+        behind()
+    rect(ctx, 100, 260, 880, 26, hexc("#9aa3b0"), lw=6)
+    w_ = 840 * (1 - open_p) + 60
+    for k in range(int(w_ / 70) + 1):
+        x = 120 + k * 70
+        if x > 120 + w_:
+            break
+        ctx.new_path()
+        ctx.move_to(x, 286)
+        ctx.curve_to(x + 30, 900, x - 20, 1300, x + 10, 1620)
+        ctx.line_to(x + 70, 1620)
+        ctx.curve_to(x + 50, 1300, x + 100, 900, x + 70, 286)
+        ctx.close_path()
+        fill_stroke(ctx, hexc("#7a3aa8" if k % 2 else "#6a2a98"), lw=5)

@@ -193,7 +193,7 @@ def invite_card(ctx, t, flip=0.0, scale=1.0, x=W / 2, y=820):
     ctx.restore()
 
 
-def phone_msg(ctx, t, msgs, p=1.0, x=W / 2, y=860):
+def phone_msg(ctx, t, msgs, p=1.0, x=W / 2, y=860, name="Jess", avatar="#e4566a"):
     """Phone close-up with chat bubbles. msgs = [(text, from_her, appear_p)]"""
     k = ease_out_back(p)
     ctx.save()
@@ -202,9 +202,9 @@ def phone_msg(ctx, t, msgs, p=1.0, x=W / 2, y=860):
     rrect(ctx, -300, -500, 600, 1000, 30, hexc("#f2f2f7"), lw=0.01)
     rrect(ctx, -300, -500, 600, 130, 30, hexc("#ffffff"), lw=0.01)
     ctx.arc(-220, -435, 36, 0, 2 * math.pi)
-    fill_stroke(ctx, hexc("#e4566a"), lw=4)
-    text(ctx, "J", -220, -433, 40, "#ffffff", stroke=0, font=HUD_FONT)
-    text(ctx, "Jess", -160, -435, 44, "#15151c", stroke=0, font=HUD_FONT, anchor="l")
+    fill_stroke(ctx, hexc(avatar), lw=4)
+    text(ctx, name[0], -220, -433, 40, "#ffffff", stroke=0, font=HUD_FONT)
+    text(ctx, name, -160, -435, 44, "#15151c", stroke=0, font=HUD_FONT, anchor="l")
     yy = -300
     for s, hers, ap in msgs:
         if ap <= 0:
