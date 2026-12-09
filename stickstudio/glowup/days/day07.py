@@ -30,6 +30,7 @@ RECAP = [(1, 0.0, {}, "THE START", 0, "bedroom"),
          (5, 0.27, FRESH, "THE BARBER", 19, "barber"),
          (6, 0.42, NEW, "NEW CLOTHES", 27, "mall")]
 BEAT = 0.5
+MORPH = 2.6
 TYLER_RIM = (1.0, 0.25, 0.3)
 
 
@@ -45,24 +46,23 @@ class Day:
     music_gain = 0.2
     bpm = 128
     cap_words = 2
-    cuts = {1, 2, 3, 4, 7, 8, 9, 10, 11, 12}
+    cuts = {2, 4, 6, 7, 9, 10, 11, 12}
 
     lines = [
         dict(text="Day seven. Twenty four days until his ex's wedding.",
-             cap="Day 7. 24 days until his ex's wedding.", gap=0.0),              # 0
+             cap="Day 7. 24 days until his ex's wedding.", gap=0.0),                                  # 0
         dict(text="She invited him as a joke.", gap=0.1),                                              # 1
-        dict(text="Previously.", gap=0.1),                                                             # 2
-        dict(text="You voted: meet Tyler. Her fiancé.",
-             gap=len(RECAP) * BEAT + 0.15),                                                            # 3
-        dict(text="He wanted a plank-off.", gap=0.15),                                         # 4
-        dict(text="Minute one.", gap=0.1),                                                             # 5
-        dict(text="Minute five. Dex can't feel his arms.", gap=0.1),                           # 6
-        dict(text="Minute twelve. Dex enters another dimension.", gap=0.2),                       # 7
+        dict(text="You voted: ignore Tyler and train.", gap=MORPH + 0.25),                            # 2
+        dict(text="Forty seven texts. Left on read.", cap="47 texts. Left on read.", gap=0.1),                             # 3
+        dict(text="Instead: a plank. Alone.", gap=0.2),                                                # 4
+        dict(text="Minute five. Dex can't feel his arms.", gap=0.1),                                   # 5
+        dict(text="Minute twelve. Dex enters another dimension.", gap=0.2),                            # 6
+        dict(text="Then Tyler walked in... and challenged him.", gap=0.2),                             # 7
         dict(text="Minute thirteen... Tyler collapses.", gap=0.2),                                     # 8
-        dict(text="The gym goes insane.", gap=0.1),                                                   # 9
-        dict(text="Glow up: forty three percent.", cap="Glow up: 43 percent.", gap=0.25),               # 10
-        dict(text="Then Tyler shakes his hand... and asks him to be his best man.", gap=0.25),          # 11
-        dict(text="A: say yes. B: say no. Comment.", gap=0.8),                   # 12
+        dict(text="The gym goes insane.", gap=0.1),                                                    # 9
+        dict(text="Glow up: forty three percent.", cap="Glow up: 43 percent.", gap=0.25),              # 10
+        dict(text="Then Tyler shakes his hand... and asks him to be his best man.", gap=0.25),         # 11
+        dict(text="A: say yes. B: say no. Comment.", gap=0.8),                                         # 12
     ]
 
     colors = {"7.": "#ffd23f", "DEX": "#5aa0ff", "24": "#ffd23f", "EX'S": "#ff4b4b", "WEDDING.": "#ff4b8a",
@@ -70,7 +70,7 @@ class Day:
               "TYLER.": "#ff4b4b", "FIANCÉ.": "#ff4b8a", "TRAINER.": "#ff4b4b", "TYLER": "#ff4b4b",
               "PLANK-OFF.": "#ffd23f", "ONE.": "#ffd23f", "FIVE.": "#ff9a3c", "ARMS.": "#ff9a3c",
               "TWELVE.": "#ffd23f", "DIMENSION.": "#ffd23f", "THIRTEEN...": "#ffd23f", "COLLAPSES.": "#ff4b4b", "PLANK-OFF.": "#ffd23f", "UNTIL": "#ffd23f",
-              "INSANE.": "#3ee07a", "YES.": "#3ee07a", "COMMENT.": "#ffd23f", "43": "#3ee07a", "PERCENT.": "#3ee07a", "BEST": "#ff4b8a", "MAN.": "#ff4b8a",
+              "INSANE.": "#3ee07a", "IGNORE": "#ff9a3c", "TRAIN.": "#3ee07a", "47": "#ff4b4b", "READ.": "#5aa0ff", "ALONE.": "#3ee07a", "CHALLENGED": "#ff4b4b", "WALKED": "#ff4b4b", "YES.": "#3ee07a", "COMMENT.": "#ffd23f", "43": "#3ee07a", "PERCENT.": "#3ee07a", "BEST": "#ff4b8a", "MAN.": "#ff4b8a",
               "A:": "#3ee07a", "YES...": "#3ee07a", "B:": "#ff4b4b", "NO.": "#ff4b4b", "COMMENT": "#ffd23f",
               "A": "#3ee07a", "B.": "#ff4b4b"}
 
@@ -81,19 +81,22 @@ class Day:
         a, b = tl.s(12), tl.e(12)
         return a + (b - a) * 0.1, a + (b - a) * 0.38
 
+    def _morph0(self, tl):
+        return tl.e(1) + 0.15
+
     def sfx(self, tl):
         s, e = tl.s, tl.e
-        r0 = self._recap0(tl)
-        ev = [(0.0, "whooshbig", 0.6), (0.05, "reveal", 0.5), (s(1), "scratch", 0.6), (s(2), "rewind", 0.6)]
-        for k in range(len(RECAP)):
-            ev += [(r0 + k * BEAT, "stamp", 0.7), (r0 + k * BEAT + 0.05, "swish", 0.5)]
-        ev += [(s(3), "dun", 0.8), (s(3) + 1.2, "heartbeat", 0.7), (s(4) + 0.8, "stamp", 0.9),
-               (s(5), "tick", 0.6), (s(6), "tick", 0.6), (s(6) + 0.5, "heartbeat", 0.8),
-               (s(7) - 0.4, "riser", 0.9), (s(7), "whooshbig", 0.9), (s(7) + 0.2, "surge", 0.6),
-               (s(7) + 0.4, "boom", 0.5), (s(8) + 0.9, "hit", 1.0), (s(8) + 0.95, "crash", 0.4),
-               (s(9), "chaching", 0.6), (s(9) + 0.1, "reveal", 0.8), (s(9) + 0.3, "bark", 0.9),
-               (e(10) - 0.5, "ding", 0.9), (s(11) + 0.2, "clink", 0.5), (s(11) + (e(11) - s(11)) * 0.42, "dun", 1.0),
-               (s(11) + (e(11) - s(11)) * 0.42 + 0.05, "scratch", 0.6), (s(12) - 0.1, "whooshbig", 0.7)]
+        m0 = self._morph0(tl)
+        ev = [(0.0, "whooshbig", 0.6), (0.05, "reveal", 0.5), (s(1), "scratch", 0.6),
+              (m0 - 0.05, "riser", 0.7), (m0 + MORPH * 0.6, "swish", 0.8), (m0 + MORPH * 0.6, "pop", 0.6),
+              (m0 + MORPH * 0.78, "swish", 0.8), (m0 + MORPH * 0.78, "pop", 0.6), (m0 + MORPH, "reveal", 0.7),
+              (s(2) + 0.6, "buzz", 0.8), (s(2) + 1.1, "buzz", 0.8), (s(3), "buzz", 0.6), (s(3) + 0.3, "buzz", 0.6),
+              (s(3) + 1.2, "pop", 0.7), (s(4), "tick", 0.6), (s(5), "heartbeat", 0.8),
+              (s(6) - 0.4, "riser", 0.9), (s(6), "whooshbig", 0.9), (s(6) + 0.2, "surge", 0.6), (s(6) + 0.4, "boom", 0.5),
+              (s(7), "dun", 0.8), (s(7) + 1.0, "stamp", 0.9), (s(8) + 0.9, "hit", 1.0), (s(8) + 0.95, "crash", 0.4),
+              (s(9), "chaching", 0.6), (s(9) + 0.1, "reveal", 0.8), (s(9) + 0.3, "bark", 0.9),
+              (e(10) - 0.5, "ding", 0.9), (s(11) + (e(11) - s(11)) * 0.42, "dun", 1.0),
+              (s(11) + (e(11) - s(11)) * 0.42 + 0.05, "scratch", 0.6), (s(12) - 0.1, "whooshbig", 0.7)]
         a_t, b_t = self._ab(tl)
         ev += [(a_t, "pop", 0.9), (b_t, "pop", 0.9), (e(12) - 0.3, "stamp", 0.8)]
         return ev
@@ -101,7 +104,16 @@ class Day:
     # ---------------------------------------------------------------- picture
     def draw(self, ctx, t, tl):
         s, e, p = tl.s, tl.e, tl.p
-        L = tl.line_at(t)
+        L0 = tl.line_at(t)
+        L = {0: 0, 1: 1, 2: "phone", 3: "phone", 4: "solo", 5: "solo", 6: 7, 7: "tyler_in", 8: 8, 9: 9, 10: 10,
+             11: 11, 12: 12}[L0]
+        if L0 == 1 and t >= self._morph0(tl):
+            L = "morph"
+        _s, _e, _p = s, e, p
+        OLD2NEW = {7: 6, 4: 7}
+        s = lambda i: _s(OLD2NEW.get(i, i))            # noqa: E731
+        e = lambda i: _e(OLD2NEW.get(i, i))            # noqa: E731
+        p = lambda i, tt: _p(OLD2NEW.get(i, i), tt)    # noqa: E731
         mouth = 0.0            # Dex doesn't talk any more: the narrator does
         glow = GLOW_START
         hud_alpha = 1.0
@@ -179,6 +191,62 @@ class Day:
             ctx.save()
             split((G_NOW, NEW, "gym", "smug"), (0.0, {}, "bedroom", "tired"), W / 2)
             cap_y = 720
+        elif L == "morph":   # silent, continuous Day 1 -> Day 7 transformation (no stop-go)
+            m = ease(clamp((t - self._morph0(tl)) / MORPH))
+            g = lerp(0.0, G_NOW, m)
+            look = dict(hair="mop" if m < 0.6 else "fade", shave=1.0 if m >= 0.6 else 0.0, unibrow=m < 0.6,
+                        outfit="hoodie" if m < 0.78 else "fresh")
+            rays(ctx, t, c1="#1a1440", c2="#2a2260")
+            ctx.restore()
+            ctx.save()
+            cam(1.15, 540, 1150)
+            draw_dex(ctx, 540, 1720, 1.0, g, dict(base, face="tired" if m < 0.5 else "smug", breathe=False, **look), t)
+            draw_stink(ctx, 540, 1720 - 640, 1.0, t, amount=max(0, 1 - m * 2.5), flies=3 if m < 0.3 else 0)
+            ctx.restore()
+            ctx.save()
+            for th in (0.6, 0.78):  # quick flash on each big jump (haircut, new clothes)
+                flash(ctx, 0.6 * clamp(1 - abs(m - th) / 0.04))
+            day = 1 + int(m * 6.999)
+            text(ctx, f"DAY {day}", W / 2, 560, 170, "#ffffff", stroke=30)
+            glow = int(lerp(0, GLOW_START, m))
+            cap_y = 99999
+        elif L == "phone":
+            from glowup.hud import phone_msg
+            gym(ctx, t)
+            ctx.rectangle(0, 0, W, H)
+            ctx.set_source_rgba(0.05, 0.03, 0.1, 0.7)
+            ctx.fill()
+            ctx.restore()
+            ctx.save()
+            ts = _s(2)
+            phone_msg(ctx, t, [("bro we need to talk", True, clamp((t - ts - 0.4) / 0.2)),
+                               ("bro??", True, clamp((t - ts - 0.9) / 0.2)),
+                               ("BRO PLEASE", True, clamp((t - ts - 1.4) / 0.2))],
+                      p=clamp((t - ts + 0.1) / 0.3), y=720, name="Tyler", avatar="#2f80ff")
+            if t > ts + 1.6:
+                text(ctx, "Read", 800, 1120, 44, "#8a8a96", stroke=0, font="Anton")
+            if L0 == 3:
+                badge("47 UNREAD", 1060, "#e8312f", ease_out_back(clamp((t - _s(3) - 0.2) / 0.25)), size=100, w=560)
+            hud_alpha = 0.0
+            cap_y = 1300
+        elif L == "solo":
+            ctx.restore()
+            ctx.save()
+            jx = math.sin(t * 55) * (10 if L0 == 5 else 0)
+            ctx.translate(jx, 0)
+            pushup_front(ctx, t, G_NOW, 0.1 + (0.1 * abs(math.sin(t * 9)) if L0 == 5 else 0.0),
+                         face="determined" if L0 == 4 else "strain", red=0.2 if L0 == 4 else 0.9, look=NEW)
+            ctx.restore()
+            ctx.save()
+            timer_badge(ctx, 60 * ease(clamp((t - _s(4)) / 0.8)) if L0 == 4 else lerp(60, 300, ease(clamp((t - _s(5)) / 0.6))),
+                        y=330)
+            cap_y = 1300
+        elif L == "tyler_in":
+            ctx.restore()
+            ctx.save()
+            plank_pair(0.1, 0.1, dex_face="angry", dex_red=0.3)
+            badge("PLANK-OFF", 560, "#e8312f", ease_out_back(clamp((t - _s(7) - 1.0) / 0.25)), size=120, w=620)
+            cap_y = 900
         elif L == 1:
             rays(ctx, t, c1="#3a1030", c2="#5a1a48")
             ctx.restore()
