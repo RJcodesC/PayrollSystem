@@ -144,29 +144,36 @@ def bench_scene(ctx, t, g, h=1.0, bar=None, grip=True, face="strain", red=0.6, m
         draw_stink(ctx, 540, 1100, 1.0, t, amount=stink)
 
 
-def pushup_front(ctx, t, g, down, face="strain", red=0.4, mouth=0.0):
+def pushup_front(ctx, t, g, down, face="strain", red=0.4, mouth=0.0, bg=True, look=None, cx=540, sc=1.0):
     """Head-on push-up, framed on head + shoulders. Hands planted under the shoulders; straight arms at the top,
     elbows bend out to the sides as the face drops toward the mat."""
     from .sets2 import gym
     from .toon import _sk
-    gym(ctx, t)
-    ctx.new_path()  # mat in perspective
-    ctx.move_to(200, 1240)
-    ctx.line_to(880, 1240)
-    ctx.line_to(1180, 1940)
-    ctx.line_to(-100, 1940)
-    ctx.close_path()
-    fill_stroke(ctx, hexc("#2f80ff"), lw=8, shade=0.12)
+    look = look or {}
+    if bg:
+        gym(ctx, t)
+        ctx.new_path()  # mat in perspective
+        ctx.move_to(200, 1240)
+        ctx.line_to(880, 1240)
+        ctx.line_to(1180, 1940)
+        ctx.line_to(-100, 1940)
+        ctx.close_path()
+        fill_stroke(ctx, hexc("#2f80ff"), lw=8, shade=0.12)
+    ctx.save()
+    ctx.translate(cx, 1940)
+    ctx.scale(sc, sc)
+    ctx.translate(-540, -1940)
     S = 1.45
     Y = lerp(1660, 1930, clamp(down))          # rig origin; head center = Y - 621*S
     sh_y = Y - 422 * S
-    top = mixc("#d9a23a", "#2bb3a8", clamp((g - 0.35) / 0.3))
+    top = {"fresh": hexc("#22304f"), "hoodie": hexc("#d9a23a")}.get(look.get("outfit"),
+                                                                mixc("#d9a23a", "#2bb3a8", clamp((g - 0.35) / 0.3)))
     # upper back / shoulder yoke behind the head (the body recedes away from camera)
     ellipse(ctx, 540, sh_y - 40, 240, 120)
     fill_stroke(ctx, top, lw=8, shade=0.25)
     hands = {-1: (540 - 175, 1640), 1: (540 + 175, 1640)}
-    draw_dex(ctx, 540, Y, S, g, dict(face=face, red=red, mouth=mouth, no_legs=True, no_torso=True, hands=hands,
-                                     arm_len=1.36, breathe=False, shadow=False), t)
+    draw_dex(ctx, 540, Y, S, g, dict(dict(face=face, red=red, mouth=mouth, no_legs=True, no_torso=True, hands=hands,
+                                          arm_len=1.36, breathe=False, shadow=False), **look), t)
     for side in (-1, 1):  # hands flat on the mat, fingers forward
         hx, hy = hands[side]
         ellipse(ctx, hx, hy + 14, 62, 34)
@@ -185,6 +192,7 @@ def pushup_front(ctx, t, g, down, face="strain", red=0.4, mouth=0.0):
         ctx.arc(500 + i * 40, yy, 11, 0, 2 * math.pi)
         ctx.set_source_rgba(0.55, 0.8, 1.0, 0.9 * clamp(red))
         ctx.fill()
+    ctx.restore()
 
 
 def treadmill_front(ctx, t, g, minutes=0.0, face="determined", mouth=0.0, speed=1.0):

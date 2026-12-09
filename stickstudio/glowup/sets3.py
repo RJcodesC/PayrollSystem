@@ -386,3 +386,127 @@ def fitting_room(ctx, t, open_p=0.0, behind=None):
         ctx.curve_to(x + 50, 1300, x + 100, 900, x + 70, 286)
         ctx.close_path()
         fill_stroke(ctx, hexc("#7a3aa8" if k % 2 else "#6a2a98"), lw=5)
+
+
+# ------------------------------------------------------------------ Day 7: power-up, crowd, icons
+def silhouette_of(ctx, draw_fn, rim=(1.0, 0.25, 0.3), dark=(0.04, 0.03, 0.08)):
+    """Render anything drawn by draw_fn as a black silhouette with a glowing rim (Tyler is always a shadow)."""
+    ctx.push_group()
+    draw_fn()
+    pat = ctx.pop_group()
+    for r, a in ((14, 0.18), (8, 0.35), (4, 0.8)):
+        for dx, dy in ((r, 0), (-r, 0), (0, r), (0, -r)):
+            ctx.save()
+            ctx.translate(dx, dy)
+            ctx.set_source_rgba(*rim, a)
+            ctx.mask(pat)
+            ctx.restore()
+    ctx.set_source_rgb(*dark)
+    ctx.mask(pat)
+
+
+def aura(ctx, t, x, y, s=1.0, k=1.0):
+    """Anime power-up: golden glow, flame tongues rising, lightning sparks."""
+    if k <= 0:
+        return
+    ctx.save()
+    ctx.set_operator(cairo.OPERATOR_SCREEN)
+    g = cairo.RadialGradient(x, y, 30 * s, x, y, 520 * s)
+    g.add_color_stop_rgba(0, 1, 0.95, 0.5, 0.9 * k)
+    g.add_color_stop_rgba(0.5, 1, 0.75, 0.15, 0.45 * k)
+    g.add_color_stop_rgba(1, 1, 0.6, 0.1, 0)
+    ctx.rectangle(x - 600 * s, y - 700 * s, 1200 * s, 1400 * s)
+    ctx.set_source(g)
+    ctx.fill()
+    for i in range(14):  # flame tongues
+        a = -math.pi / 2 + (i - 6.5) * 0.22
+        ph = (t * 3 + i * 0.37) % 1.0
+        r0 = 220 * s
+        r1 = r0 + (180 + 120 * math.sin(i * 1.7 + t * 9)) * s
+        x0, y0 = x + math.cos(a) * r0, y + math.sin(a) * r0 * 1.2
+        x1, y1 = x + math.cos(a) * r1, y + math.sin(a) * r1 * 1.2 - ph * 60 * s
+        ctx.new_path()
+        ctx.move_to(x0 - 24 * s, y0)
+        ctx.curve_to(x0, y0 - 40 * s, x1 - 10 * s, y1 + 30 * s, x1, y1)
+        ctx.curve_to(x1 + 10 * s, y1 + 30 * s, x0, y0 - 40 * s, x0 + 24 * s, y0)
+        ctx.close_path()
+        ctx.set_source_rgba(1, 0.85, 0.3, 0.7 * k)
+        ctx.fill()
+    rr = random.Random(int(t * 12))
+    for i in range(4):  # lightning
+        ctx.new_path()
+        px, py = x + rr.uniform(-380, 380) * s, y + rr.uniform(-500, 200) * s
+        ctx.move_to(px, py)
+        for _ in range(5):
+            px += rr.uniform(-40, 40) * s
+            py += rr.uniform(20, 60) * s
+            ctx.line_to(px, py)
+        ctx.set_source_rgba(0.8, 0.95, 1, 0.9 * k)
+        ctx.set_line_width(6 * s)
+        ctx.stroke()
+    ctx.restore()
+
+
+def confetti(ctx, t, t0=0.0, n=80):
+    if t < t0:
+        return
+    rr = random.Random(5)
+    cols = ["#ff4b4b", "#ffd23f", "#3ee07a", "#5aa0ff", "#ff7ab0", "#c08aff"]
+    for i in range(n):
+        x0 = rr.uniform(0, W)
+        v = rr.uniform(300, 700)
+        y = -50 + (t - t0) * v + rr.uniform(-400, 0)
+        x = x0 + math.sin((t - t0) * 3 + i) * 40
+        if y > H or y < -60:
+            continue
+        ctx.save()
+        ctx.translate(x, y)
+        ctx.rotate((t - t0) * 6 + i)
+        ctx.rectangle(-10, -5, 20, 10)
+        ctx.set_source_rgba(*hexc(cols[i % len(cols)]))
+        ctx.fill()
+        ctx.restore()
+
+
+def timer_badge(ctx, secs, y=520, col="#e8312f"):
+    w = 420
+    rrect(ctx, W / 2 - w / 2, y - 90, w, 180, 26, hexc("#15151c"), lw=8, )
+    text(ctx, f"{int(secs // 60)}:{int(secs % 60):02d}", W / 2, y, 150, col, stroke=0, font=HUD_FONT)
+
+
+def _icon_check(ctx, s=1.0):
+    ctx.save()
+    ctx.scale(s, s)
+    ctx.new_path()
+    ctx.move_to(-70, 0)
+    ctx.line_to(-20, 55)
+    ctx.line_to(80, -60)
+    ctx.set_source_rgb(0, 0, 0)
+    ctx.set_line_width(40)
+    ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+    ctx.set_line_join(cairo.LINE_JOIN_ROUND)
+    ctx.stroke_preserve()
+    ctx.set_source_rgb(0.25, 0.9, 0.45)
+    ctx.set_line_width(24)
+    ctx.stroke()
+    ctx.restore()
+
+
+def _icon_cross(ctx, s=1.0):
+    ctx.save()
+    ctx.scale(s, s)
+    for a, b in (((-60, -60), (60, 60)), ((60, -60), (-60, 60))):
+        ctx.new_path()
+        ctx.move_to(*a)
+        ctx.line_to(*b)
+        ctx.set_source_rgb(0, 0, 0)
+        ctx.set_line_width(40)
+        ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+        ctx.stroke_preserve()
+        ctx.set_source_rgb(1, 0.3, 0.3)
+        ctx.set_line_width(24)
+        ctx.stroke()
+    ctx.restore()
+
+
+ICONS.update({"check": _icon_check, "cross": _icon_cross})
