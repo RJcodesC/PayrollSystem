@@ -510,3 +510,59 @@ def _icon_cross(ctx, s=1.0):
 
 
 ICONS.update({"check": _icon_check, "cross": _icon_cross})
+
+
+def _icon_dog(ctx, s=1.0):
+    from .props import draw_dog
+    ctx.save()
+    ctx.scale(s, s)
+    draw_dog(ctx, 0, 110, 0.32, 0.0, "happy")
+    ctx.restore()
+
+
+ICONS.update({"dog": _icon_dog})
+
+
+def paper_ball(ctx, x, y, r=40, rot=0.0):
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.rotate(rot)
+    ctx.new_path()
+    for k in range(10):
+        a = k * 2 * math.pi / 10
+        rr = r * (0.8 + 0.25 * ((k * 7) % 3) / 2)
+        (ctx.move_to if k == 0 else ctx.line_to)(math.cos(a) * rr, math.sin(a) * rr)
+    ctx.close_path()
+    fill_stroke(ctx, hexc("#f4f4ee"), lw=5)
+    for k in range(3):
+        ctx.new_path()
+        ctx.move_to(-r * 0.5, -r * 0.3 + k * r * 0.3)
+        ctx.line_to(r * 0.4, -r * 0.1 + k * r * 0.25)
+        ctx.set_source_rgba(0.5, 0.5, 0.5, 0.6)
+        ctx.set_line_width(3)
+        ctx.stroke()
+    ctx.restore()
+
+
+def speech_card(ctx, t, x, y, s=1.0, strike=1.0):
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.rotate(-0.05)
+    ctx.scale(s, s)
+    rrect(ctx, -300, -200, 600, 400, 12, hexc("#fffdf4"), lw=8)
+    for k in range(5):
+        ctx.rectangle(-270, -120 + k * 70, 540, 3)
+        ctx.set_source_rgba(0.6, 0.7, 0.9, 0.6)
+        ctx.fill()
+    text(ctx, "BEST MAN SPEECH", 0, -160, 44, "#d42a3a", stroke=0, font=HUD_FONT)
+    text(ctx, "Jess, you invited me", 0, -80, 50, "#1d3fbf", stroke=0, font="Bangers")
+    text(ctx, "as a joke...", 0, -10, 50, "#1d3fbf", stroke=0, font="Bangers")
+    if strike > 0:
+        ctx.new_path()
+        ctx.move_to(-250, -70)
+        ctx.line_to(-250 + 500 * min(1, strike), 0)
+        ctx.set_source_rgba(0.85, 0.1, 0.1, 0.9)
+        ctx.set_line_width(12)
+        ctx.stroke()
+    text(ctx, "DRAFT 47", 160, 140, 50, "#ff4b4b", stroke=0, font=HUD_FONT)
+    ctx.restore()

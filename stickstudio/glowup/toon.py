@@ -145,8 +145,8 @@ def draw_dex(ctx, x, y, s, g=0.0, pose=None, t=0.0):
         p["blink"] = 1.0
     outfit = p["outfit"]
     hoodie = (g < 0.4) if outfit == "auto" else (outfit == "hoodie")
-    long_sleeves = hoodie or outfit in ("fresh", "neon")
-    top = {"hoodie": hexc("#d9a23a"), "neon": hexc("#9dff2e"), "fresh": hexc("#22304f")}.get(
+    long_sleeves = hoodie or outfit in ("fresh", "neon", "suit")
+    top = {"hoodie": hexc("#d9a23a"), "neon": hexc("#9dff2e"), "fresh": hexc("#22304f"), "suit": hexc("#1b1b22")}.get(
         outfit, mixc("#d9a23a", "#2bb3a8", clamp((g - 0.35) / 0.3)))   # stained mustard hoodie -> fresh teal tee
 
     world = ctx.get_matrix()
@@ -169,7 +169,7 @@ def draw_dex(ctx, x, y, s, g=0.0, pose=None, t=0.0):
     ctx.translate(0, p["bob"] * 0.3)
 
     # ---- legs
-    pants = {"fresh": hexc("#2a3550"), "neon": hexc("#ff4fb0"), "hoodie": hexc("#7d7f86")}.get(
+    pants = {"fresh": hexc("#2a3550"), "neon": hexc("#ff4fb0"), "hoodie": hexc("#7d7f86"), "suit": hexc("#1b1b22")}.get(
         outfit, mixc("#7d7f86", "#2f4a73", clamp((g - 0.3) / 0.4)))
     hip_y = -175
     for side in ((-1, 1) if not p["no_legs"] else ()):
@@ -201,7 +201,8 @@ def draw_dex(ctx, x, y, s, g=0.0, pose=None, t=0.0):
             ctx.rectangle(fx - 28, -52 + dy, 56, 26)
             fill_stroke(ctx, hexc("#e8e8e8" if side < 0 else "#e04a8a"), lw=5)
         ellipse(ctx, fx + side * 8, -20 + dy, 60, 26)
-        fill_stroke(ctx, hexc("#ffffff") if outfit == "fresh" else mixc("#4a4a52", "#ffffff", g), shade=SHADE)
+        fill_stroke(ctx, hexc("#ffffff") if outfit == "fresh" else (hexc("#101014") if outfit == "suit" else
+                    mixc("#4a4a52", "#ffffff", g)), shade=SHADE)
         ctx.new_path()
         ctx.move_to(fx + side * 8 - 54, -10 + dy)
         ctx.line_to(fx + side * 8 + 54, -10 + dy)
@@ -303,6 +304,33 @@ def draw_dex(ctx, x, y, s, g=0.0, pose=None, t=0.0):
             ctx.rectangle(-ww - 6, -214, ww * 2 + 12, 22)   # ribbed hem
             ctx.set_source_rgba(0.1, 0.13, 0.25, 1)
             ctx.fill()
+        if outfit == "suit":
+            ctx.new_path()  # white shirt V between the lapels
+            ctx.move_to(-50, sh_y - 20)
+            ctx.line_to(50, sh_y - 20)
+            ctx.line_to(0, -300)
+            ctx.close_path()
+            fill_stroke(ctx, hexc("#f6f7fb"), lw=6)
+            ctx.new_path()  # red tie
+            ctx.move_to(-14, sh_y - 10)
+            ctx.line_to(14, sh_y - 10)
+            ctx.line_to(22, -330)
+            ctx.line_to(0, -300)
+            ctx.line_to(-22, -330)
+            ctx.close_path()
+            fill_stroke(ctx, hexc("#d42a3a"), lw=5)
+            for side in (-1, 1):  # lapels
+                ctx.new_path()
+                ctx.move_to(side * 50, sh_y - 20)
+                ctx.line_to(side * 80, sh_y + 60)
+                ctx.line_to(side * 10, -290)
+                ctx.set_source_rgba(0.35, 0.35, 0.42, 1)
+                ctx.set_line_width(6)
+                ctx.stroke()
+            for k in range(2):  # buttons
+                ctx.arc(0, -270 + k * 40, 7, 0, 2 * math.pi)
+                ctx.set_source_rgba(0.6, 0.6, 0.68, 1)
+                ctx.fill()
         if outfit == "neon":
             for side in (-1, 1):
                 ctx.new_path()
