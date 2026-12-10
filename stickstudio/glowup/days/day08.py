@@ -42,7 +42,11 @@ class Day:
     gap = 0.12
     lead_in = 0.0
     tail = 1.2
-    music_gain = 0.2
+    music_gain = 0.12
+    sfx_gain = 0.4      # user: sound effects way too loud -> SFX sit well under the narrator
+    sfx_caps = {"gale": 0.25, "boom": 0.2, "crash": 0.2, "hit": 0.3, "thump": 0.25, "surge": 0.25, "riser": 0.25,
+                "whooshbig": 0.25, "wind": 0.2, "stamp": 0.3, "fail": 0.25, "glass": 0.2, "creak": 0.35}
+    lufs = -16
     bpm = 118
     cap_words = 2
     cuts = {2, 3, 5, 6, 7, 9, 10, 12, 13, 15, 16, 18}

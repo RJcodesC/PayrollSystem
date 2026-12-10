@@ -263,10 +263,23 @@ def build(ep, out_dir, preview=None):
     ev = list(ep.sfx(_TL))
     for L in sorted(getattr(ep, "cuts", ())):  # every cut lands with a swish + sub thump
         ev += [(_TL.s(L) - 0.12, "swish", 0.45), (_TL.s(L) - 0.05, "thump", 0.5)]
+    sg = getattr(ep, "sfx_gain", 1.0)
+    loud = getattr(ep, "sfx_caps", {})
+    ev = [(t0, nm, min(v * sg, loud.get(nm, 9.0))) for t0, nm, v in ev]
     wav = A.mix(_TL.total, voice, ev, music=music, music_gain=ep.music_gain, duck=0.6)
     wpath = os.path.join(out_dir, "mix.wav")
     sf.write(wpath, wav, A.SR)
 
+    final = os.path.join(out_dir, f"{ep.slug}.mp4")
+    lufs = getattr(ep, "lufs", -14)
+    if os.environ.get("AUDIO_ONLY") and os.path.exists(final):   # keep the frames, just remix the sound
+        tmp = final + ".tmp.mp4"
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", final, "-i", wpath, "-map", "0:v", "-map", "1:a",
+                        "-c:v", "copy", "-af", f"loudnorm=I={lufs}:TP=-2:LRA=9", "-c:a", "aac", "-b:a", "192k",
+                        "-ar", "48000", "-shortest", "-movflags", "+faststart", tmp], check=True)
+        os.replace(tmp, final)
+        print(f"remixed -> {final}", flush=True)
+        return final
     n = int(_TL.total * FPS)
     vpath = os.path.join(out_dir, "video.mp4")
     ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
@@ -280,9 +293,8 @@ def build(ep, out_dir, preview=None):
                 print(f"  frame {k}/{n}", flush=True)
     ff.stdin.close()
     ff.wait()
-    final = os.path.join(out_dir, f"{ep.slug}.mp4")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", vpath, "-i", wpath, "-c:v", "copy",
-                    "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
+                    "-af", f"loudnorm=I={lufs}:TP=-1.5:LRA=11", "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
                     "-shortest", "-movflags", "+faststart", final], check=True)
     os.remove(vpath)
     print(f"done -> {final}", flush=True)
